@@ -2038,7 +2038,8 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   let autoBearbeiten = false, autoUhr = 0;
   function dienstHeute() {
     const kal = privat && privat.kalender; if (!kal || !Array.isArray(kal.termine)) return null;
-    const heute = esTag(Date.now()), d = kal.termine.find(x => /^RK-Dienst/i.test(String(x.t || "").trim()) && esTag(+kalDatum(x.s)) === heute);
+    // RK-Dienste und Ausbildungs- bzw. Praktikumstage (Termin „Ausbildung Rettungssanitäter (RK)“), seit 30.11.2026
+    const heute = esTag(Date.now()), d = kal.termine.find(x => /^RK-Dienst|Rettungssanit/i.test(String(x.t || "").trim()) && esTag(+kalDatum(x.s)) === heute);
     if (!d) return null;
     const nacht = new Date(); nacht.setHours(23, 59, 0, 0);
     return { s: +kalDatum(d.s), e: d.g ? nacht.getTime() : +kalDatum(d.e), g: !!d.g };
@@ -2058,15 +2059,28 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   function autoSetzen(n) {
     n = String(n || "").replace(/\s+/g, " ").trim().slice(0, 10);
     autoBearbeiten = false;
-    if (!n) { lsSet(AUTO, "null"); autoBadge(null); zeichneAuto(); return; }
+    if (!n) { lsSet(AUTO, "null"); autoBadge(null); autoMitteilung(null); zeichneAuto(); return; }
     const d = dienstHeute(), nacht = new Date(); nacht.setHours(23, 59, 0, 0);
     const mitDienst = d && !d.g && d.e > Date.now();
-    lsSet(AUTO, JSON.stringify({ n, bis: mitDienst ? d.e + 15 * 60000 : nacht.getTime(), ende: mitDienst ? d.e : 0, am: Date.now() }));
-    // Einmal nach Mitteilungen fragen (nur im Tipp möglich), sonst gibt es am iPhone keine Zahl am Symbol
-    if (window.Notification && Notification.permission === "default" && alleinstehend() && /^\d{1,4}$/.test(n)) {
-      try { Notification.requestPermission().then(() => autoBadge(n)).catch(() => {}); } catch (e) {}
+    const a = { n, bis: mitDienst ? d.e + 15 * 60000 : nacht.getTime(), ende: mitDienst ? d.e : 0, am: Date.now() };
+    lsSet(AUTO, JSON.stringify(a));
+    // Sperrbildschirm (Gregors Wunsch 30.11.2026): eine Mitteilung „Auto 14“. Die Erlaubnis lässt sich am iPhone nur direkt im Tipp erfragen.
+    if (window.Notification && alleinstehend()) {
+      if (Notification.permission === "granted") autoMitteilung(a);
+      else if (Notification.permission === "default") {
+        try { Notification.requestPermission().then(p => { if (p === "granted") { autoBadge(n); autoMitteilung(a); } }).catch(() => {}); } catch (e) {}
+      } else toast("Mitteilungen sind aus. Einschalten in den iPhone-Einstellungen unter Mitteilungen, Wieser Ventures.");
     }
     zeichneAuto();
+  }
+  async function autoMitteilung(a) {
+    try {
+      if (!window.Notification || Notification.permission !== "granted" || !navigator.serviceWorker) return;
+      const reg = await navigator.serviceWorker.getRegistration(); if (!reg) return;
+      if (reg.getNotifications) (await reg.getNotifications({ tag: AUTO })).forEach(x => x.close());
+      if (!a) return;
+      await reg.showNotification("Auto " + a.n, { body: a.ende ? "Im Dienst bis " + esUhr(a.ende) : "Heute im Dienst", tag: AUTO, icon: "icon-192.png", data: { url: "./#heute" } });
+    } catch (e) {}
   }
   function autoHtml(a, d, ort) {
     if (a && !autoBearbeiten) return '<button type="button" class="auto-an" data-auto="aendern" aria-label="Auto ' + esc(a.n) + ', antippen zum Ändern"><span>Auto</span><b>' + esc(a.n) + "</b>" +
@@ -2084,6 +2098,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     }
     if (es && !tippt(es)) es.innerHTML = autoHtml(a, d, "es-auto");
     autoBadge(a ? a.n : null);
+    if (!a) autoMitteilung(null); // nach Dienstende die Mitteilung wieder wegräumen
     clearTimeout(autoUhr); if (a) autoUhr = setTimeout(zeichneAuto, Math.max(1000, Math.min(a.bis - jetzt + 1000, 3600000)));
   }
   document.addEventListener("click", ev => {
