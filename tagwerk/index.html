@@ -2249,6 +2249,34 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     const p = spieler.play();
     if (p && p.catch) p.catch(e => { if (e && e.name === "AbortError") return; lesen.pause = true; leseLeiste(); });
   }
+  // ---------- Ablaufprotokoll des Vorlesens (seit 30.11.2026, zur Fehlersuche ohne iPhone am Kabel) ----------
+  // Die letzten 30 Ereignisse des Spielers (Pause, Weiter, Fehler, Hänger, Neuladen) mit Uhrzeit, Stelle und Zustand stehen in wv-spielerlog.
+  // Geht etwas schief, schickt die App sie verschlüsselt wie die Haken an den Server (todo-sync.ps1 legt sie in
+  // zeitung\vorlesen\spielerlog.txt ab). Kein Zeitungstext, nur Zustände. rs = readyState, ns = networkState, P = Spieler pausiert,
+  // lp = App hält Pause, H = App im Hintergrund.
+  const SPLOG = "wv-spielerlog";
+  let splogUhr = 0;
+  function splog(was, schicken) {
+    try {
+      const z = new Date(), zw = n => String(n).padStart(2, "0");
+      const e = zw(z.getHours()) + ":" + zw(z.getMinutes()) + ":" + zw(z.getSeconds()) + " " + was + " t=" + (spieler.currentTime || 0).toFixed(1) +
+        " rs" + spieler.readyState + " ns" + spieler.networkState + (spieler.error ? " err" + spieler.error.code : "") + (spieler.paused ? " P" : "") +
+        (lesen.pause ? " lp" : "") + (document.hidden ? " H" : "") + (navigator.onLine === false ? " off" : "") + " " + (lesen.modus || "-");
+      lsSet(SPLOG, JSON.stringify((lies(SPLOG) || []).concat(e).slice(-30)));
+      if (schicken) { lsSet(SPLOG + "-offen", "1"); clearTimeout(splogUhr); splogUhr = setTimeout(splogSenden, 15000); }
+    } catch (x) {}
+  }
+  async function splogSenden() {
+    const k = lsGet(KEY), l = lies(SPLOG) || [];
+    if (!lsGet(SPLOG + "-offen") || !k || !l.length || !window.crypto || !crypto.subtle || navigator.onLine === false) return;
+    try {
+      let t = l.join(" ; "); if (t.length > 2600) t = t.slice(-2600); // ntfy nimmt bis 4 KB als Nachricht
+      const { thema } = await schluesselTeile(k);
+      const r = await fetch("https://ntfy.sh/" + thema, { method: "POST", body: JSON.stringify(await verschluessle({ a: "spielerlog", t, ts: Date.now() }, k)) });
+      if (r.ok) { lsSet(SPLOG, "[]"); lsSet(SPLOG + "-offen", ""); }
+    } catch (x) {}
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) splogSenden(); });
   // ---------- Weiterspielen nach Pause und Sperren (seit 24.11.2026 abends, Gregor: nach Pause, Sperren und Weiter auf dem
   // Sperrbildschirm brach die Wiedergabe ab) ----------
   // 1. Die App merkt sich Datei, Meldung und Sekunde (wv-wiedergabe). Lädt sie neu (iOS beendet Home-Bildschirm-Apps im Hintergrund,
@@ -2257,7 +2285,12 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   //    Stelle neu, statt wie früher sofort auf Einzeldateien auszuweichen (das lief im Hintergrund bis zum Stopp durch).
   // 3. Ein Ende mitten in der Datei ist ein Fehler, kein Ende: neu laden statt stoppen.
   const WIEDER = "wv-wiedergabe";
-  let letzteZeit = 0, sicherUm = 0, fehlerN = 0, fehlerUm = 0, wiederVersucht = false, unterbrochenUm = 0;
+  let letzteZeit = 0, sicherUm = 0, fehlerN = 0, fehlerUm = 0, wiederVersucht = false, unterbrochenUm = 0, pauseSeit = 0;
+  // 4. Lange Pause (seit 30.11.2026, Gregor: Pause über die Kopfhörer, 3 bis 4 Minuten gewartet, Weiter, kurz danach brach es ab).
+  //    Nach einer Weile Pause verwirft das iPhone die Verbindung zur Datei, behält aber den Zwischenspeicher. Weiter spielte dann den Rest
+  //    daraus und blieb stehen, sobald neue Daten nötig waren. Jetzt lädt Weiter nach mehr als 45 Sekunden Pause dieselbe Datei an der
+  //    Stelle frisch (2 Sekunden zurück, damit der Satz wieder ankommt). Dazu der Wächter für Hänger (haengerWache).
+  const LANGE_PAUSE = 45000;
   function quelleLaden(t) {
     const g = lesen.g; if (!g) return;
     gesamtSrc = g.url; sucheBei = t > 0.5 ? t : null;
@@ -2269,13 +2302,14 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       if (lesen.lauf !== lauf) return;
       const d = spieler.duration;
       // Echtes Ende nur, wenn die Länge bekannt ist und die Stelle am Schluss liegt; sonst hat das iPhone die Datei verworfen
-      if (!(d && isFinite(d)) || Math.max(spieler.currentTime, letzteZeit) < d - 3) { neuLaden(lauf, !lesen.pause); return; }
+      if (!(d && isFinite(d)) || Math.max(spieler.currentTime, letzteZeit) < d - 3) { splog("ende-mitten", true); neuLaden(lauf, !lesen.pause); return; }
       stopp();
     };
     spieler.onerror = () => {
       if (lesen.lauf !== lauf || !lesen.g) return;
       if (Date.now() - fehlerUm > 90000) fehlerN = 0;
       fehlerUm = Date.now(); fehlerN++;
+      splog("fehler " + fehlerN, true);
       // Erst zweimal dieselbe Datei an der gemerkten Stelle neu laden (pausiert bleibt pausiert)
       if (fehlerN <= 2) { neuLaden(lauf, !lesen.pause); return; }
       // Im Hintergrund oder ohne Netz (etwa während eines Anrufs) nicht auf Einzeldateien ausweichen: die scheiterten dann alle nacheinander
@@ -2290,8 +2324,32 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   function neuLaden(lauf, spielen) {
     if (lesen.lauf !== lauf || !lesen.g) return;
     quelleLaden(letzteZeit);
-    if (spielen) { const p = spieler.play(); if (p && p.catch) p.catch(e => { if (e && e.name !== "AbortError") { lesen.pause = true; leseLeiste(); } }); }
+    splog("neu-laden");
+    // Lässt das iPhone das Abspielen im Hintergrund nicht zu, als Unterbrechung merken: beim Zurückkommen in die App geht es dann weiter
+    if (spielen) { const p = spieler.play(); if (p && p.catch) p.catch(e => { if (e && e.name !== "AbortError") { lesen.pause = true; unterbrochenUm = pauseSeit = Date.now(); splog("neu-abgelehnt " + e.name, true); leseLeiste(); } }); }
   }
+  // Wächter für Hänger (seit 30.11.2026): Meldet der Spieler Warten oder Stocken und die Zeit steht 8 Sekunden lang still, obwohl er spielen
+  // soll, dieselbe Datei an der Stelle neu laden. Höchstens 3 Mal in 2 Minuten, danach pausieren und weitermachen, sobald Gregor in die
+  // App zurückkommt oder das Netz wieder da ist (wie nach einem Anruf). Vorher blieb die Wiedergabe in so einem Fall einfach stumm stehen.
+  let haengerUhr = 0, haengerN = 0, haengerUm = 0;
+  function haengerWache(ev) {
+    clearTimeout(haengerUhr);
+    if (!lesen.an || lesen.pause || lesen.modus !== "gesamt" || !lesen.g) return;
+    if (ev && ev.type) splog(ev.type);
+    const lauf = lesen.lauf, t0 = spieler.currentTime;
+    haengerUhr = setTimeout(() => {
+      if (lesen.lauf !== lauf || !lesen.an || lesen.pause || spieler.paused || lesen.modus !== "gesamt") return;
+      if (Math.abs(spieler.currentTime - t0) > 0.3 || spieler.readyState >= 3) return; // läuft doch oder hat genug Daten
+      if (Date.now() - haengerUm > 120000) haengerN = 0;
+      haengerUm = Date.now(); haengerN++;
+      splog("haenger " + haengerN, true);
+      if (haengerN <= 3) { neuLaden(lauf, true); return; }
+      lesen.pause = true; unterbrochenUm = pauseSeit = Date.now(); spieler.pause(); sichern(true); leseLeiste();
+    }, 8000);
+  }
+  spieler.addEventListener("waiting", haengerWache);
+  spieler.addEventListener("stalled", haengerWache);
+  spieler.addEventListener("playing", () => clearTimeout(haengerUhr));
   function sichern(sofort) {
     if (!lesen.an || lesen.modus !== "gesamt" || !lesen.g) return;
     if (!sofort && Date.now() - sicherUm < 4000) return;
@@ -2320,7 +2378,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     lesen = { an: true, pause: true, liste: alle, pos, modus: "gesamt", lauf: lesen.lauf + 1, g };
     letzteZeit = zeit || g.kapitel[pos] || 0;
     gesamtHandler(lesen.lauf); quelleLaden(letzteZeit);
-    miniZeigen(true); zeigeMeldung(lesen.liste[lesen.pos]); leseLeiste();
+    miniZeigen(true); zeigeMeldung(lesen.liste[lesen.pos]); leseLeiste(); splog("wiederhergestellt");
     // Kam die Pause von einem Anruf, gleich weiterspielen. Lässt das iPhone das ohne Tippen nicht zu, steht der Player pausiert an der Stelle.
     if (w.unterbrochen && Date.now() - w.unterbrochen < UNTERBRECHUNG_MAX) { unterbrochenUm = w.unterbrochen; nachUnterbrechung(); }
   }
@@ -2337,6 +2395,9 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (!lesen.pause || Date.now() - unterbrochenUm > UNTERBRECHUNG_MAX) { unterbrochenUm = 0; return; }
     if (audioSitzung && audioSitzung.state === "interrupted") return; // Anruf läuft noch
     unterbrochenUm = 0;
+    splog("nach-unterbrechung");
+    // Lange unterbrochen: weiterSpielen lädt die Datei frisch und geht selbst 2 Sekunden zurück
+    if (pauseSeit && Date.now() - pauseSeit > LANGE_PAUSE) { weiterSpielen(); return; }
     if (lesen.modus === "gesamt" && lesen.g) {
       const z = Math.max(kapStart(), spielZeit() - 2);
       letzteZeit = z;
@@ -2392,14 +2453,24 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   function weiterSpielen() {
     if (!lesen.an) { vorlesen(); return; }
     unterbrochenUm = 0;
+    const lange = !!pauseSeit && Date.now() - pauseSeit > LANGE_PAUSE;
+    pauseSeit = 0;
     if (istAudio()) {
       if (lesen.modus === "audio" && spieler.ended) { springe(1); return; }
       // Einzeldatei, die im Hintergrund nicht laden konnte (siehe ersatz): dieselbe Meldung neu beginnen
       if (lesen.modus === "audio" && (spieler.error || !spieler.currentSrc)) { lesen.pause = false; lesen.lauf++; spiele(lesen.lauf); leseLeiste(); return; }
       lesen.pause = false; leseLeiste();
       const gesamt = lesen.modus === "gesamt" && lesen.g;
-      // Hat das iPhone die Datei verworfen (Fehler, keine Daten, keine Quelle), dieselbe Datei an der gemerkten Stelle neu laden
-      if (gesamt && (spieler.error || spieler.readyState === 0 || !spieler.currentSrc || spieler.networkState === 3)) { gesamtHandler(lesen.lauf); quelleLaden(letzteZeit); }
+      // Nach langer Pause (siehe 4.) 2 Sekunden zurück und frisch laden
+      if (gesamt && lange && sucheBei === null) letzteZeit = Math.max(kapStart(), spielZeit() - 2);
+      // Hat das iPhone die Datei verworfen (Fehler, keine Daten, keine Quelle) oder war die Pause lang, dieselbe Datei an der gemerkten Stelle neu laden
+      if (gesamt && (lange || spieler.error || spieler.readyState === 0 || !spieler.currentSrc || spieler.networkState === 3)) { gesamtHandler(lesen.lauf); quelleLaden(letzteZeit); }
+      else if (lesen.modus === "audio" && lange && spieler.currentSrc) {
+        const t = Math.max(0, spieler.currentTime - 2);
+        spieler.src = spieler.currentSrc.split("#")[0] + (t > 0.5 ? "#t=" + t.toFixed(2) : "");
+        spieler.defaultPlaybackRate = tempo; spieler.playbackRate = tempo;
+      }
+      splog(lange ? "weiter-frisch" : "weiter");
       const p = spieler.play();
       if (p && p.catch) p.catch(e => {
         if (e && e.name === "AbortError") return;
@@ -2416,7 +2487,10 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (!lesen.an) return;
     unterbrochenUm = 0; // eigene Pause (Knopf, Sperrbildschirm, Kopfhörer): danach nicht von selbst weiterspielen
     lesen.pause = true; // vor spieler.pause(), damit der Listener "pause" das nicht für einen Anruf hält
+    pauseSeit = Date.now();
+    if (lesen.modus === "gesamt" && sucheBei === null && !spieler.seeking && spieler.currentTime > 0) letzteZeit = spieler.currentTime;
     if (istAudio()) spieler.pause(); else if (TTS) TTS.pause();
+    splog("pause");
     leseLeiste();
   }
   function pauseUmschalten() { if (!lesen.an) return; if (istAudio() ? spieler.paused : lesen.pause) weiterSpielen(); else pausieren(); }
@@ -2452,11 +2526,11 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   // Pause und Weiter über Kopfhörer oder Sperrbildschirm sollen die Knöpfe in der App mitnehmen
   // Eine Pause, die nicht über pausieren() kam, hat das iPhone ausgelöst (Anruf, Siri, Wecker): als Unterbrechung merken (seit 26.11.2026)
   spieler.addEventListener("pause", () => {
-    if (Date.now() >= stillBis && lesen.an && istAudio() && !lesen.pause && !spieler.ended && spieler.src) { lesen.pause = true; unterbrochenUm = Date.now(); leseLeiste(); }
+    if (Date.now() >= stillBis && lesen.an && istAudio() && !lesen.pause && !spieler.ended && spieler.src) { lesen.pause = true; unterbrochenUm = pauseSeit = Date.now(); splog("pause-system", true); leseLeiste(); }
     sichern(true);
   });
   document.addEventListener("visibilitychange", () => { if (document.hidden) sichern(true); });
-  spieler.addEventListener("play", () => { unterbrochenUm = 0; if (lesen.an && lesen.pause) { lesen.pause = false; leseLeiste(); } });
+  spieler.addEventListener("play", () => { unterbrochenUm = 0; pauseSeit = 0; if (lesen.an && lesen.pause) { lesen.pause = false; leseLeiste(); } });
   $("z-alle").onclick = () => vorlesen();
   function sprung(sek) {
     if (!lesen.an) return;
