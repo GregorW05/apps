@@ -344,6 +344,19 @@ html.laptop #v-einsatz { max-width: 700px; }
 .es-zeile span { font-size: .95rem; }
 .es-zeile span.leer { color: var(--muted); font-style: italic; }
 .es-zeile[aria-current="true"] { background: var(--surface-2); }
+/* Auto im Dienst (seit 30.11.2026, Gregors Wunsch): Fahrzeugnummer morgens eintippen, steht bis Dienstende oben auf Heute */
+.auto { margin-top: 10px; }
+.karte .auto { margin-top: 2px; }
+.auto-an { display: inline-flex; align-items: baseline; gap: 9px; padding: 8px 14px; border: 0; border-radius: var(--r); background: var(--petrol); color: #fff; font: inherit; cursor: pointer; }
+.auto-an span { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.auto-an b { font-size: 1.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.auto-an em { font-style: normal; font-size: .82rem; opacity: .8; }
+.auto-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
+.auto-form label { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--label); }
+.auto-form input { width: 6.5em; min-height: 40px; padding: 0 10px; font: inherit; font-size: 1.1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.auto-form .knopf { --akzent: var(--petrol); min-height: 40px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .auto-form .knopf { background: #4CC3F0; color: #071827; } }
+:root[data-theme="dark"] .auto-form .knopf { background: #4CC3F0; color: #071827; }
 .sp-ok { margin: 0; font-weight: 700; color: var(--hl); }
 .sp-ziel { margin: 0; font-size: 1rem; color: var(--muted); } .sp-ziel b { font-size: 2.2rem; color: var(--ink); margin-left: 6px; font-variant-numeric: tabular-nums; }
 .brett { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; max-width: 400px; justify-self: center; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 2px var(--navy); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -577,6 +590,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     <p class="eyebrow" id="gruss">Wieser Ventures</p>
     <h1 id="h-heute">Heute</h1>
     <p class="wetter" id="wetter-kurz"></p>
+    <div class="auto" id="auto" hidden></div>
   </header>
   <!-- Abgleich nach dem Ziehen zum Aktualisieren (seit 24.11.2026): To-dos, Kalender, Post -->
   <div class="abgl" id="abgl" role="status" aria-live="polite" hidden></div>
@@ -681,6 +695,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   <header><p class="eyebrow">Rettungsdienst</p><h1 id="h-einsatz">Einsätze</h1><p class="wetter" id="es-kurz"></p></header>
   <section class="karte einsatz" aria-labelledby="k-einsatz">
     <h2 id="k-einsatz">Neuer Einsatz <span id="k-einsatz-info"></span></h2>
+    <div class="auto" id="es-auto"></div>
     <button type="button" class="es-plus" id="es-plus"><b aria-hidden="true">+</b> Einsatz</button>
     <div class="es-panel" id="es-panel" hidden></div>
     <p class="sp-meta" id="es-sync"></p>
@@ -807,6 +822,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     const jetzt = new Date(), h = jetzt.getHours();
     $("gruss").textContent = h < 11 ? "Guten Morgen" : h < 18 ? "Hallo Gregor" : "Guten Abend";
     $("h-heute").innerHTML = '<span class="hl">' + WT[jetzt.getDay()] + "</span>, " + jetzt.getDate() + ". " + jetzt.toLocaleDateString("de-AT", { month: "long" });
+    zeichneAuto();
     zeichneZeitungKarte();
     if (window.WVRaetsel && (!raetselGestartet || WVRaetsel.neuerTag())) { raetselGestartet = true; WVRaetsel.start($("spiel"), $("k-spiel-art")); }
   }
@@ -1956,7 +1972,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (neueste.length > zeig.length) h += '<div class="reihe" style="margin-top:10px"><button type="button" class="ek-chip" id="es-mehr">Ältere zeigen</button></div>';
     $("es-verlauf").innerHTML = h || '<p class="zeile">Hier erscheinen deine Einsätze.</p>';
   }
-  function zeichneEinsatz() { esMerge(); const s = esStand(); esPanel(s); esRest(s); esSyncInfo(); }
+  function zeichneEinsatz() { esMerge(); const s = esStand(); esPanel(s); esRest(s); esSyncInfo(); zeichneAuto(); }
   function esAendern(fn) { const s = esStand(), x = s.liste.find(y => y.id === esOffen); if (!x) return null; fn(x, s); esSpeichern(s); esSenden("setzen", x); return s; }
   $("es-plus").addEventListener("click", () => {
     const s = esStand(), letzt = s.liste[s.liste.length - 1];
@@ -2012,6 +2028,77 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     esOffen = esOffen === z.dataset.id ? null : z.dataset.id; zeichneEinsatz();
     if (esOffen) window.scrollTo({ top: 0, behavior: "smooth" });
   });
+
+  // ---------- Auto im Dienst (seit 30.11.2026, Gregors Wunsch) ----------
+  // Morgens einmal die Nummer des Autos eintippen: auf Heute, sobald der Outlook-Kalender heute einen "RK-Dienst" hat (ab 3 Stunden
+  // vorher), sonst jederzeit im Reiter Einsätze. Die Nummer steht dann oben auf Heute bis Dienstende laut Kalender (ohne Termin bis
+  // Mitternacht) und, wenn Mitteilungen erlaubt sind, als Zahl am App-Symbol (das iPhone verlangt die Erlaubnis dafür).
+  // Nach Dienstende verschwindet sie, die Zahl am Symbol beim nächsten Öffnen der App.
+  const AUTO = "wv-auto";
+  let autoBearbeiten = false, autoUhr = 0;
+  function dienstHeute() {
+    const kal = privat && privat.kalender; if (!kal || !Array.isArray(kal.termine)) return null;
+    const heute = esTag(Date.now()), d = kal.termine.find(x => /^RK-Dienst/i.test(String(x.t || "").trim()) && esTag(+kalDatum(x.s)) === heute);
+    if (!d) return null;
+    const nacht = new Date(); nacht.setHours(23, 59, 0, 0);
+    return { s: +kalDatum(d.s), e: d.g ? nacht.getTime() : +kalDatum(d.e), g: !!d.g };
+  }
+  function autoBadge(n) {
+    try {
+      if (!navigator.setAppBadge) return;
+      if (n && /^\d{1,4}$/.test(n) && +n > 0) navigator.setAppBadge(+n).catch(() => {}); else navigator.clearAppBadge().catch(() => {});
+    } catch (e) {}
+  }
+  function autoStand() {
+    const a = lies(AUTO);
+    if (!a || !a.n) return null;
+    if (!(Date.now() < a.bis)) { lsSet(AUTO, "null"); return null; }
+    return a;
+  }
+  function autoSetzen(n) {
+    n = String(n || "").replace(/\s+/g, " ").trim().slice(0, 10);
+    autoBearbeiten = false;
+    if (!n) { lsSet(AUTO, "null"); autoBadge(null); zeichneAuto(); return; }
+    const d = dienstHeute(), nacht = new Date(); nacht.setHours(23, 59, 0, 0);
+    const mitDienst = d && !d.g && d.e > Date.now();
+    lsSet(AUTO, JSON.stringify({ n, bis: mitDienst ? d.e + 15 * 60000 : nacht.getTime(), ende: mitDienst ? d.e : 0, am: Date.now() }));
+    // Einmal nach Mitteilungen fragen (nur im Tipp möglich), sonst gibt es am iPhone keine Zahl am Symbol
+    if (window.Notification && Notification.permission === "default" && alleinstehend() && /^\d{1,4}$/.test(n)) {
+      try { Notification.requestPermission().then(() => autoBadge(n)).catch(() => {}); } catch (e) {}
+    }
+    zeichneAuto();
+  }
+  function autoHtml(a, d, ort) {
+    if (a && !autoBearbeiten) return '<button type="button" class="auto-an" data-auto="aendern" aria-label="Auto ' + esc(a.n) + ', antippen zum Ändern"><span>Auto</span><b>' + esc(a.n) + "</b>" +
+      (a.ende ? "<em>bis " + esUhr(a.ende) + "</em>" : "") + "</button>";
+    return '<form class="auto-form" data-auto="form"><label for="' + ort + '-n">Auto ' + (d ? "heute" : "im Dienst") + '</label><input id="' + ort + '-n" type="text" inputmode="numeric" maxlength="10" autocomplete="off" enterkeyhint="done" placeholder="Nummer" value="' +
+      esc(a ? a.n : "") + '"><button class="knopf kompakt" type="submit">Speichern</button>' + (a ? '<button class="knopf kompakt leise" type="button" data-auto="weg">Kein Auto</button>' : "") + "</form>";
+  }
+  function zeichneAuto() {
+    const a = autoStand(), d = dienstHeute(), jetzt = Date.now(), tippt = el => document.activeElement && document.activeElement.tagName === "INPUT" && el.contains(document.activeElement);
+    const h = $("auto"), es = $("es-auto");
+    if (h && !tippt(h)) {
+      // Auf Heute: mit Nummer immer, ohne Nummer nur an Diensttagen ab 3 Stunden vor Beginn bis Dienstende
+      const zeigen = !!(a || (d && jetzt > d.s - 3 * 3600000 && jetzt < d.e));
+      h.hidden = !zeigen; h.innerHTML = zeigen ? autoHtml(a, d, "auto") : "";
+    }
+    if (es && !tippt(es)) es.innerHTML = autoHtml(a, d, "es-auto");
+    autoBadge(a ? a.n : null);
+    clearTimeout(autoUhr); if (a) autoUhr = setTimeout(zeichneAuto, Math.max(1000, Math.min(a.bis - jetzt + 1000, 3600000)));
+  }
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-auto]"); if (!b || b.tagName === "FORM") return;
+    if (b.dataset.auto === "weg") { autoSetzen(""); return; }
+    if (b.dataset.auto === "aendern") {
+      const ort = b.closest(".auto"); autoBearbeiten = true; zeichneAuto();
+      const i = ort && $(ort.id + "-n"); if (i) { i.focus(); i.select(); }
+    }
+  });
+  document.addEventListener("submit", ev => {
+    const f = ev.target.closest && ev.target.closest('[data-auto="form"]'); if (!f) return;
+    ev.preventDefault(); const i = f.querySelector("input"); if (i) i.blur(); autoSetzen(i ? i.value : "");
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) zeichneAuto(); });
 
   // ---------- Abgleich auf Wunsch (seit 17.11.2026, Gregors Wunsch) ----------
   // Ziehen zum Aktualisieren schickt (verschlüsselt, gleiches ntfy-Thema wie die Haken) die Bitte "abgleich". todo-sync.ps1 liest dann
@@ -2076,7 +2163,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     await entsperren();
     zeichneZeitung(); zeichneZeitungKarte(); kalSenden(); sendeHaken();
     if (!datei) zeichneEinkauf();
-    if (!datei) { esMerge(); if (!$("v-einsatz").hidden) zeichneEinsatz(); }
+    if (!datei) { esMerge(); if (!$("v-einsatz").hidden) zeichneEinsatz(); zeichneAuto(); }
     if (lesen.an && lesen.liste[lesen.pos]) markiereArtikel(lesen.liste[lesen.pos].id); // nach dem Neuzeichnen die laufende Meldung wieder markieren
     if (!datei) wiederherstellen(); // pausierte Wiedergabe von vorher (seit 24.11.2026 abends)
     if (!datei) abgleichPruefen();
