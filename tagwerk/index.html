@@ -2044,11 +2044,10 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     const nacht = new Date(); nacht.setHours(23, 59, 0, 0);
     return { s: +kalDatum(d.s), e: d.g ? nacht.getTime() : +kalDatum(d.e), g: !!d.g };
   }
-  function autoBadge(n) {
-    try {
-      if (!navigator.setAppBadge) return;
-      if (n && /^\d{1,4}$/.test(n) && +n > 0) navigator.setAppBadge(+n).catch(() => {}); else navigator.clearAppBadge().catch(() => {});
-    } catch (e) {}
+  // Keine Zahl mehr am App-Symbol (Gregors Wunsch 30.11.2026 abends): das rote Kennzeichen oben rechts wirkt wie ungelesene Nachrichten,
+  // Lage und Farbe gibt iOS fest vor. Die Funktion räumt nur noch ein früher gesetztes Kennzeichen weg.
+  function autoBadge() {
+    try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch (e) {}
   }
   function autoStand() {
     const a = lies(AUTO);
