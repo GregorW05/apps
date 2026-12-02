@@ -306,44 +306,60 @@ details.mehr .liste-innen { display: grid; gap: 10px; padding: 4px 0 8px; }
 .ek-mp { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 #v-einkauf .karte + .karte { margin-top: 14px; }
 html.laptop #v-einkauf { max-width: 700px; }
-/* Einsätze (seit 30.11.2026, Gregors Wunsch): ein Tipp pro Einsatz, Themen per Mehrfachauswahl, kaum Tippen */
-.karte.einsatz { --akzent: var(--petrol); --leiste-farbe: var(--petrol); }
-#v-einsatz .karte + .karte { margin-top: 14px; }
+/* Selbsttest (seit 02.12.2026, Gregors Wunsch, ersetzt die Einsätze): inoffizieller Selbsttest auf autistische Züge, Logik in selbsttest.js.
+   Große Antwortfelder (mind. 56 px hoch), offene Fragen rot, während des Tests keine Bereichsnamen. Ruhige Farben, auch im Bericht keine Alarmfarben */
+.karte.st-karte { --leiste-farbe: var(--petrol); }
+.st, .st-test, .st-ende { display: grid; gap: 16px; min-width: 0; }
 html.laptop #v-einsatz { max-width: 700px; }
-.es-plus { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 76px; margin-top: 4px; border: 0; border-radius: var(--r); background: var(--petrol); color: #fff; font: inherit; font-size: 1.25rem; font-weight: 700; cursor: pointer; -webkit-user-select: none; user-select: none; }
-.es-plus:active { transform: scale(.985); }
-.es-plus b { font-size: 1.9rem; line-height: 1; font-weight: 500; }
-.es-panel { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); }
-.es-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.es-kopf b { font-size: 1rem; }
-.es-kopf b span { display: block; font-size: .82rem; font-weight: 500; color: var(--muted); }
-.es-zeit { font: inherit; font-size: .95rem; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
-.es-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 7px; }
-.es-chip { min-height: 48px; padding: 5px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: .86rem; font-weight: 600; line-height: 1.15; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-hyphens: manual; hyphens: manual; overflow-wrap: break-word; }
-.es-fuss .knopf { background: var(--petrol); color: #fff; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .es-fuss .knopf { background: #4CC3F0; color: #071827; } }
-:root[data-theme="dark"] .es-fuss .knopf { background: #4CC3F0; color: #071827; }
-.es-chip:active { transform: scale(.97); }
-.es-chip[aria-pressed="true"] { --sel: var(--petrol); background: var(--sel); border-color: var(--sel); color: #fff; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .es-chip[aria-pressed="true"] { --sel: #4CC3F0; color: #071827; } }
-:root[data-theme="dark"] .es-chip[aria-pressed="true"] { --sel: #4CC3F0; color: #071827; }
-.es-chip.neu { border-style: dashed; color: var(--muted); }
-.es-fuss { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.es-zahlen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.es-zahl { padding: 10px 4px; border-radius: var(--r); background: var(--surface-2); text-align: center; }
-.es-zahl b { display: block; font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.es-zahl span { font-size: .75rem; color: var(--muted); font-weight: 600; }
-.es-tit { margin: 6px 0 0; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--label); }
-.es-tit span { margin-left: 6px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
-.es-themen { display: grid; gap: 6px; }
-.es-thema { display: grid; grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr) 2.4em; gap: 8px; align-items: center; font-size: .9rem; }
-.es-thema i { display: block; height: 8px; border-radius: 4px; background: var(--hl); min-width: 3px; }
-.es-thema em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
-.es-zeile { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 10px; width: 100%; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.es-zeile time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .92rem; }
-.es-zeile span { font-size: .95rem; }
-.es-zeile span.leer { color: var(--muted); font-style: italic; }
-.es-zeile[aria-current="true"] { background: var(--surface-2); }
+.st-p { margin: 0; font-size: .97rem; }
+.knopf.st-los { min-height: 50px; padding: 0 26px; }
+.st-fort { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: grid; gap: 6px; margin: 0 -16px; padding: 10px 16px; background: var(--bg); border-bottom: 1px solid var(--line); }
+html.laptop .st-fort { top: var(--leiste); }
+.st-fort-zeile { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .92rem; }
+.st-fort-zeile b { font-variant-numeric: tabular-nums; }
+.st-fort-zeile span { color: var(--rot); font-weight: 700; }
+.st-frage { display: block; min-width: 0; margin: 0 -16px; padding: 14px 16px 16px; border: 0; border-top: 1px solid var(--line); scroll-margin-top: 90px; }
+.st-karte h2 + .st-frage { border-top: 0; padding-top: 6px; }
+.st-frage legend { float: left; width: 100%; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: 1.8em minmax(0, 1fr); font-size: 1rem; line-height: 1.42; }
+.st-nr { color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+.st-skala { clear: both; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.st-skala label { position: relative; display: block; min-width: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.st-skala input { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.st-skala span { display: grid; align-content: center; justify-items: center; gap: 3px; height: 100%; min-height: 56px; padding: 6px 3px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font-size: .74rem; font-weight: 600; line-height: 1.15; text-align: center; overflow-wrap: break-word; -webkit-user-select: none; user-select: none; }
+.st-skala span b { font-size: 1.05rem; line-height: 1; }
+.st-skala label:active span { transform: scale(.97); }
+.st-skala input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.st-skala input:checked + span { --sel: var(--petrol); background: var(--sel); border-color: var(--sel); color: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .st-skala input:checked + span { --sel: #4CC3F0; color: #071827; } }
+:root[data-theme="dark"] .st-skala input:checked + span { --sel: #4CC3F0; color: #071827; }
+.st-frage.offen { background: color-mix(in srgb, var(--rot) 7%, transparent); box-shadow: inset 4px 0 0 var(--rot); }
+.st-frage.offen legend { color: var(--rot); }
+.st-frage.offen .st-skala span { border-color: var(--rot); }
+.st-offen-text { margin: 8px 0 0; font-size: .85rem; font-weight: 700; color: var(--rot); }
+.st-meldung { margin: 0; color: var(--rot); font-weight: 700; }
+.st-ende .reihe, .st-knoepfe { margin-top: 0; }
+.st-kopf { --akzent: var(--hl); }
+.st-kopf .gross b { font-size: 3rem; }
+.st-stufe { margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+.st-bereiche { display: grid; gap: 14px; }
+.st-bereich { display: grid; gap: 5px; }
+.st-bereich-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.st-bereich-kopf b { font-weight: 650; }
+.st-bereich-kopf span { font-weight: 700; font-variant-numeric: tabular-nums; }
+.balken.st-balken { position: relative; height: 10px; }
+/* Feine Lücken im Balken bei 2,2 und 2,8 (Stufengrenzen auf der Skala 1 bis 4) */
+.st-balken::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent calc(40% - 1px), var(--surface) calc(40% - 1px) calc(40% + 1px), transparent calc(40% + 1px) calc(60% - 1px), var(--surface) calc(60% - 1px) calc(60% + 1px), transparent calc(60% + 1px)); }
+.st-bereich-stufe { margin: 0; font-size: .85rem; color: var(--muted); }
+.st-liste { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.st-liste li { position: relative; padding-left: 16px; font-size: .97rem; line-height: 1.45; }
+.st-liste li::before { content: ""; position: absolute; left: 0; top: .6em; width: 7px; height: 7px; background: var(--cyan); }
+.st-liste li b { font-weight: 650; }
+.st-unter { margin: 6px 0 0; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--label); }
+.st-zitate em { font-weight: 700; }
+.st-empf { margin: 0; font-size: 1.02rem; font-weight: 600; line-height: 1.45; }
+.st-grenzen { margin: 4px 0 0; font-size: .8rem; line-height: 1.45; color: var(--muted); }
+.st-grenzen b { color: var(--ink); font-weight: 650; }
 /* Auto im Dienst (seit 30.11.2026, Gregors Wunsch): Fahrzeugnummer morgens eintippen, steht bis Dienstende oben auf Heute */
 .auto { margin-top: 10px; }
 .karte .auto { margin-top: 2px; }
@@ -563,7 +579,7 @@ html.laptop #v-heute > .klein { grid-area: fuss; }
 html.laptop #v-zeitung { max-width: 860px; }
 html.laptop .zt article p { font-size: 1.06rem; }
 html.laptop nav.leiste { top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line); padding-bottom: 0; }
-html.laptop nav.leiste div { max-width: 1180px; padding: 0 16px; grid-template-columns: repeat(5, 150px); justify-content: start; gap: 4px; }
+html.laptop nav.leiste div { max-width: 1180px; padding: 0 16px; grid-template-columns: repeat(6, 150px); justify-content: start; gap: 4px; }
 html.laptop nav.leiste a { grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; font-size: .92rem; }
 html.laptop nav.leiste a[aria-current="page"]::before { top: auto; bottom: 0; left: 18%; right: 18%; border-radius: 3px 3px 0 0; }
 html.laptop .rahmen { top: var(--leiste); bottom: 0; }
@@ -690,26 +706,11 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     <div class="ek-mp"><p class="zeile" id="ek-mp-text">Die Zutaten fürs Meal Prep stehen im Reiter Essen.</p><a class="knopf kompakt" href="#essen">Zum Meal-Prep-Einkauf</a></div>
   </section>
 </main>
-<!-- Einsätze (seit 30.11.2026, Gregors Wunsch): ein Tipp pro Einsatz, Themen per Mehrfachauswahl, Sicherung über den Server -->
+<!-- Selbsttest (seit 02.12.2026, Gregors Wunsch, ersetzt die Seite Einsätze; Adresse #einsatz und Reiter bleiben): inoffizieller Selbsttest auf
+     autistische Züge. Logik und Texte in selbsttest.js, Auswertung nur im Gerät, Antworten nur in localStorage "wv-selbsttest", nichts geht ans Netz. -->
 <main id="v-einsatz" class="ansicht" aria-labelledby="h-einsatz" hidden>
-  <header><p class="eyebrow">Rettungsdienst</p><h1 id="h-einsatz">Einsätze</h1><p class="wetter" id="es-kurz"></p></header>
-  <section class="karte einsatz" aria-labelledby="k-einsatz">
-    <h2 id="k-einsatz">Neuer Einsatz <span id="k-einsatz-info"></span></h2>
-    <div class="auto" id="es-auto"></div>
-    <button type="button" class="es-plus" id="es-plus"><b aria-hidden="true">+</b> Einsatz</button>
-    <div class="es-panel" id="es-panel" hidden></div>
-    <p class="sp-meta" id="es-sync"></p>
-  </section>
-  <section class="karte einsatz" aria-labelledby="k-es-zahlen">
-    <h2 id="k-es-zahlen">Zähler</h2>
-    <div class="es-zahlen" id="es-zahlen"></div>
-    <div class="es-kopf"><p class="es-tit">Häufigste Themen</p><div class="ek-bereiche" id="es-wahl" role="radiogroup" aria-label="Zeitraum"></div></div>
-    <div class="es-themen" id="es-themen"></div>
-  </section>
-  <section class="karte einsatz" aria-labelledby="k-es-verlauf">
-    <h2 id="k-es-verlauf">Verlauf</h2>
-    <div id="es-verlauf"></div>
-  </section>
+  <header><p class="eyebrow">Wieser Ventures</p><h1 id="h-einsatz">Selbsttest</h1><p class="wetter" id="st-kurz"></p></header>
+  <div class="st" id="selbsttest"><p class="zeile">Lädt</p></div>
 </main>
 
 <div class="leser" id="leser" role="dialog" aria-modal="true" aria-labelledby="leser-betreff" hidden>
@@ -739,11 +740,12 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   <a href="#lernen" data-v="lernen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="13" height="13" rx="2.5"/><path d="M4 16V6.5A2.5 2.5 0 0 1 6.5 4H16"/></svg>Lernen</a>
   <a href="#essen" data-v="essen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12h17a8.5 8.5 0 0 1-17 0Z"/><path d="M9 4.5c-.8 1 .8 2 0 3M12.5 4.5c-.8 1 .8 2 0 3M16 4.5c-.8 1 .8 2 0 3"/></svg>Essen</a>
   <a href="#einkauf" data-v="einkauf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4L5 8Z"/><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5"/></svg>Einkauf</a>
-  <a href="#einsatz" data-v="einsatz"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>Einsätze</a>
+  <a href="#einsatz" data-v="einsatz"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 4.5V4a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 4v.5"/><path d="M8.5 11l2 2 4-4M8.5 17h7"/></svg>Selbsttest</a>
 </div></nav>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="raetsel.js"></script>
+<script src="selbsttest.js"></script>
 <script>
 (function () {
   "use strict";
@@ -773,6 +775,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   let posWieder = false;
   const WT = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
   const ANSICHTEN = ["heute", "zeitung", "lernen", "essen", "einkauf", "einsatz"];
+  const TITEL = { einsatz: "Selbsttest" }; // Adresse #einsatz zeigt seit 02.12.2026 den Selbsttest
   let zeitung = null, privat = null, geladenUm = 0, zeitungIstHeute = true;
 
   // ---------- Schlüssel über die Adresse (?k=), seit 15.11.2026 ----------
@@ -809,9 +812,9 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (v === "heute") zeichneHeute();
     if (v === "heute") window.scrollTo(0, 0);
     if (v === "einkauf") { zeichneEinkauf(); window.scrollTo(0, 0); }
-    if (v === "einsatz") { zeichneEinsatz(); window.scrollTo(0, 0); }
+    if (v === "einsatz") { zeichneSelbsttest(); window.scrollTo(0, 0); }
     if (v === "zeitung") window.scrollTo(0, zeitung ? leseStand(zeitung.ausgabe).y || 0 : 0);
-    document.title = v === "heute" ? "Wieser Ventures" : "Wieser Ventures · " + v.charAt(0).toUpperCase() + v.slice(1);
+    document.title = v === "heute" ? "Wieser Ventures" : "Wieser Ventures · " + (TITEL[v] || v.charAt(0).toUpperCase() + v.slice(1));
   }
   window.addEventListener("hashchange", zeige);
   if (offenMerk().einst) $("einst").open = true;
@@ -1741,7 +1744,6 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   }
   function hakenInfo() {
     if ($("ek-sync")) ekSyncInfo();
-    if ($("es-sync")) esSyncInfo();
     const el = $("k-todos-sync"); if (!el) return;
     const q = (lies(SCHLANGE) || []).length, n = Object.keys(hakenStand()).length;
     el.textContent = q ? q + (q === 1 ? " Haken wartet" : " Haken warten") + " auf Verbindung" : abgleichMeldung ? abgleichMeldung : n ? "Abgehakt. Der Server trägt es in etwa einer Minute ein, Ziehen zum Aktualisieren holt den neuen Stand." : "";
@@ -1883,155 +1885,21 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   // Meal-Prep-Stand kann sich im eingebetteten Reiter ändern (gleicher Speicher)
   window.addEventListener("storage", e => { if (e.key === "mp-einkauf-zusammenfassung" && !$("v-einkauf").hidden) ekMp(); });
 
-  // ---------- Einsätze (seit 30.11.2026, Gregors Wunsch) ----------
-  // "+ Einsatz" legt sofort einen Einsatz mit Uhrzeit an, darunter wählt man per Antippen ein oder mehrere Themen (kaum Tippen).
-  // Gespeichert wird im Gerät (wv-einsatz); jede Änderung geht verschlüsselt wie die Haken an den Server (todo-sync.ps1 ->
-  // C:\Users\drago\Claude\einsaetze\einsaetze.py -> einsaetze.json). export_app.py gibt die Liste im privaten Teil zurück, die App
-  // übernimmt davon nur Einsätze, die sie nicht kennt (neues Gerät, geleerter Speicher). Lokal Gelöschtes bleibt gelöscht.
-  const ES = "wv-einsatz";
-  const ES_THEMEN = ["Taxi", "Kollaps", "Sturz", "Kopftrauma", "Atemnot", "Brustschmerz", "Schlaganfall", "Krampfanfall", "Bauchschmerzen", "Unterzucker",
-    "Intox", "Psychisch", "Fraktur", "Verkehrsunfall", "Infekt", "Reanimation", "Fehlfahrt", "Sonstiges"];
-  // Feste Trennstellen nur für die Anzeige der Knöpfe (drei Spalten am iPhone), gespeichert wird das Wort ohne Trennzeichen
-  const ES_TRENN = { Bauchschmerzen: "Bauch&shy;schmerzen", Verkehrsunfall: "Verkehrs&shy;unfall", Brustschmerz: "Brust&shy;schmerz", Krampfanfall: "Krampf&shy;anfall",
-    Schlaganfall: "Schlag&shy;anfall", Kopftrauma: "Kopf&shy;trauma", Unterzucker: "Unter&shy;zucker", Reanimation: "Reani&shy;mation" };
-  let esOffen = null, esZeitraum = "monat", esMehr = 40, esSendUhr = 0, esDruckUhr = 0, esLang = false;
-  function esStand() {
-    const s = lies(ES);
-    if (!s || !Array.isArray(s.liste)) return { liste: [], eigene: [], weg: [] };
-    return { liste: s.liste.filter(e => e && e.id && e.z), eigene: Array.isArray(s.eigene) ? s.eigene : [], weg: Array.isArray(s.weg) ? s.weg : [] };
+  // ---------- Selbsttest (seit 02.12.2026, Gregors Wunsch, ersetzt die Einsätze) ----------
+  // Inoffizieller Selbsttest auf autistische Züge, alles Weitere in selbsttest.js. Gesundheitsdaten: Antworten und Ergebnis bleiben in
+  // localStorage "wv-selbsttest" und gehen nie in die Schlange, an ntfy oder ins Spielerprotokoll.
+  // Die bisher erfassten Einsätze sind nicht gelöscht: Sie liegen weiter im Gerät ("wv-einsatz") und am Server (einsaetze.json).
+  function zeichneSelbsttest() {
+    if (window.WVSelbsttest) WVSelbsttest.start($("selbsttest"));
+    else $("selbsttest").innerHTML = '<p class="zeile">Der Selbsttest konnte nicht geladen werden. Bitte die App neu öffnen.</p>';
   }
-  function esSpeichern(s) { s.liste.sort((a, b) => a.z - b.z); s.weg = s.weg.slice(-500); lsSet(ES, JSON.stringify(s)); }
-  const esChips = s => ES_THEMEN.concat(s.eigene.filter(t => !ES_THEMEN.includes(t)));
+  // Tag als Zahl (JJJJMMTT) und Uhrzeit, früher Teil der Einsätze, jetzt für Auto im Dienst
   const esTag = z => { const d = new Date(z); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const esUhr = z => new Date(z).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" });
-  function esTagText(z) {
-    const g = new Date(); g.setDate(g.getDate() - 1);
-    if (esTag(z) === esTag(Date.now())) return "Heute";
-    if (esTag(z) === esTag(g)) return "Gestern";
-    const d = new Date(z); return WT[d.getDay()].slice(0, 2) + " " + String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + ".";
-  }
-  function esSenden(was, e) {
-    if (!lsGet(KEY)) return; // ohne Schlüssel nur im Gerät
-    // Pro Einsatz zählt nur der letzte Stand, ältere noch nicht verschickte Änderungen fallen weg
-    const q = (lies(SCHLANGE) || []).filter(x => !(x.a === "einsatz" && x.id === e.id));
-    q.push(was === "loeschen" ? { a: "einsatz", was, id: e.id, h: "es-" + e.id + "-weg", ts: Date.now() }
-      : { a: "einsatz", was: "setzen", id: e.id, z: e.z, t: e.t.slice(0, 12), h: "es-" + e.id + "-" + Date.now(), ts: Date.now() });
-    lsSet(SCHLANGE, JSON.stringify(q));
-    esSyncInfo(); clearTimeout(esSendUhr); esSendUhr = setTimeout(sendeHaken, 1500);
-  }
-  function esMerge() {
-    if (!(privat && zeitungIstHeute && privat.einsaetze && Array.isArray(privat.einsaetze.liste))) return;
-    const s = esStand(), da = new Set(s.liste.map(e => e.id)), weg = new Set(s.weg); let neu = 0;
-    privat.einsaetze.liste.forEach(e => {
-      if (!e || !e.id || !e.z || da.has(e.id) || weg.has(e.id)) return;
-      const t = Array.isArray(e.t) ? e.t.map(String) : [];
-      s.liste.push({ id: String(e.id), z: +e.z, t }); neu++;
-      t.forEach(x => { if (!esChips(s).includes(x)) s.eigene.push(x); });
-    });
-    if (neu) esSpeichern(s);
-  }
-  function esSyncInfo() {
-    const el = $("es-sync"); if (!el) return;
-    const q = (lies(SCHLANGE) || []).filter(x => x.a === "einsatz").length;
-    el.textContent = !lsGet(KEY) ? "Nur auf diesem Gerät gespeichert. Mit dem Schlüssel (Einstellungen auf Heute) sichert die App die Einsätze auch am Server."
-      : q ? "Gespeichert. Die Sicherung am Server folgt, sobald Netz da ist." : "";
-  }
-  function esPanel(s) {
-    const p = $("es-panel"), e = esOffen && s.liste.find(x => x.id === esOffen);
-    if (!e) { p.hidden = true; p.innerHTML = ""; esOffen = null; return; }
-    const nr = s.liste.filter(x => esTag(x.z) === esTag(e.z) && x.z <= e.z).length, d = new Date(e.z);
-    const wert = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-    p.hidden = false;
-    p.innerHTML = '<div class="es-kopf"><b>Was war es?<span>' + esc(nr + ". Einsatz, " + esTagText(e.z)) + '</span></b><input type="time" class="es-zeit" id="es-zeit" value="' + wert + '" aria-label="Uhrzeit des Einsatzes"></div>' +
-      '<div class="es-chips" role="group" aria-label="Themen">' + esChips(s).map(t => '<button type="button" class="es-chip" data-t="' + esc(t) + '" aria-pressed="' + e.t.includes(t) + '"' +
-      (ES_THEMEN.includes(t) ? "" : ' data-eigen="1" title="Lange drücken zum Entfernen"') + ">" + (Object.prototype.hasOwnProperty.call(ES_TRENN, t) ? ES_TRENN[t] : esc(t)) + "</button>").join("") + '<button type="button" class="es-chip neu" data-neu="1">+ Eigenes</button></div>' +
-      '<div class="es-fuss"><button type="button" class="ek-chip loeschen" data-akt="loeschen">Einsatz löschen</button><button type="button" class="knopf kompakt" data-akt="fertig">Fertig</button></div>';
-  }
-  function esRest(s) {
-    const jetzt = new Date(), heute = esTag(jetzt), mo = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() - (jetzt.getDay() + 6) % 7).getTime();
-    const monat = new Date(jetzt.getFullYear(), jetzt.getMonth(), 1).getTime(), l = s.liste;
-    const nH = l.filter(e => esTag(e.z) === heute).length, nW = l.filter(e => e.z >= mo).length, nM = l.filter(e => e.z >= monat).length;
-    $("k-einsatz-info").textContent = nH ? nH + " heute" : "";
-    $("es-kurz").textContent = l.length ? (nH === 1 ? "1 Einsatz" : nH + " Einsätze") + " heute, " + l.length + " insgesamt" : "Tipp auf + Einsatz, sobald es losgeht.";
-    $("es-zahlen").innerHTML = [[nH, "Heute"], [nW, "Woche"], [nM, "Monat"], [l.length, "Gesamt"]].map(x => '<div class="es-zahl"><b>' + x[0] + "</b><span>" + x[1] + "</span></div>").join("");
-    $("es-wahl").innerHTML = [["monat", "Monat"], ["gesamt", "Gesamt"]].map(x => '<button type="button" class="ek-chip" role="radio" data-z="' + x[0] + '" aria-checked="' + (esZeitraum === x[0]) + '">' + x[1] + "</button>").join("");
-    const basis = esZeitraum === "monat" ? l.filter(e => e.z >= monat) : l, zahl = {};
-    basis.forEach(e => e.t.forEach(t => { zahl[t] = (zahl[t] || 0) + 1; }));
-    const top = Object.keys(zahl).sort((a, b) => zahl[b] - zahl[a] || a.localeCompare(b, "de")), max = top.length ? zahl[top[0]] : 1, ohne = basis.filter(e => !e.t.length).length;
-    $("es-themen").innerHTML = (top.length ? top.map(t => '<div class="es-thema"><span>' + esc(t) + '</span><i style="width:' + Math.max(2, Math.round(zahl[t] / max * 100)) + '%"></i><em>' + zahl[t] + "</em></div>").join("")
-      : '<p class="zeile">' + (basis.length ? "Noch keine Themen gewählt." : esZeitraum === "monat" ? "Diesen Monat noch keine Einsätze." : "Noch keine Einsätze.") + "</p>") +
-      (ohne && top.length ? '<p class="sp-meta">' + ohne + " ohne Thema</p>" : "");
-    const neueste = l.slice().reverse(), zeig = neueste.slice(0, esMehr);
-    let h = "", tag = 0;
-    zeig.forEach(e => {
-      const t = esTag(e.z);
-      if (t !== tag) { tag = t; h += '<p class="es-tit">' + esTagText(e.z) + " <span>" + l.filter(x => esTag(x.z) === t).length + "</span></p>"; }
-      h += '<button type="button" class="es-zeile" data-id="' + esc(e.id) + '"' + (e.id === esOffen ? ' aria-current="true"' : "") + "><time>" + esUhr(e.z) + "</time>" +
-        (e.t.length ? "<span>" + esc(e.t.join(", ")) + "</span>" : '<span class="leer">ohne Thema</span>') + "</button>";
-    });
-    if (neueste.length > zeig.length) h += '<div class="reihe" style="margin-top:10px"><button type="button" class="ek-chip" id="es-mehr">Ältere zeigen</button></div>';
-    $("es-verlauf").innerHTML = h || '<p class="zeile">Hier erscheinen deine Einsätze.</p>';
-  }
-  function zeichneEinsatz() { esMerge(); const s = esStand(); esPanel(s); esRest(s); esSyncInfo(); zeichneAuto(); }
-  function esAendern(fn) { const s = esStand(), x = s.liste.find(y => y.id === esOffen); if (!x) return null; fn(x, s); esSpeichern(s); esSenden("setzen", x); return s; }
-  $("es-plus").addEventListener("click", () => {
-    const s = esStand(), letzt = s.liste[s.liste.length - 1];
-    if (letzt && Date.now() - letzt.z < 2000 && letzt.id === esOffen) return; // versehentlicher Doppeltipp
-    const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), z: Date.now(), t: [] };
-    s.liste.push(e); esSpeichern(s); esSenden("setzen", e);
-    esOffen = e.id; zeichneEinsatz();
-    if (navigator.vibrate) navigator.vibrate(15);
-  });
-  $("es-panel").addEventListener("click", ev => {
-    const c = ev.target.closest(".es-chip"), akt = ev.target.closest("[data-akt]");
-    if (c && c.dataset.neu) {
-      const n = (prompt("Neues Thema") || "").replace(/\s+/g, " ").trim().slice(0, 30);
-      if (!n) return;
-      esAendern((x, s) => { let name = esChips(s).find(t => t.toLowerCase() === n.toLowerCase()); if (!name) { s.eigene.push(n); name = n; } if (!x.t.includes(name)) x.t.push(name); });
-      zeichneEinsatz(); return;
-    }
-    if (c) {
-      if (esLang) { esLang = false; return; }
-      const t = c.dataset.t, s = esAendern(x => { x.t = x.t.includes(t) ? x.t.filter(y => y !== t) : x.t.concat(t); });
-      if (s) { c.setAttribute("aria-pressed", String(s.liste.find(y => y.id === esOffen).t.includes(t))); esRest(s); }
-      return;
-    }
-    if (akt && akt.dataset.akt === "fertig") { esOffen = null; zeichneEinsatz(); return; }
-    if (akt && akt.dataset.akt === "loeschen") {
-      const s = esStand(), x = s.liste.find(y => y.id === esOffen); if (!x) return;
-      const kopie = { id: x.id, z: x.z, t: x.t.slice() };
-      s.liste = s.liste.filter(y => y.id !== x.id); s.weg.push(x.id); esSpeichern(s); esSenden("loeschen", x);
-      esOffen = null; zeichneEinsatz();
-      toast("Einsatz von " + esUhr(kopie.z) + " gelöscht", () => { const s2 = esStand(); s2.weg = s2.weg.filter(i => i !== kopie.id); s2.liste.push(kopie); esSpeichern(s2); esSenden("setzen", kopie); esOffen = kopie.id; zeichneEinsatz(); });
-    }
-  });
-  $("es-panel").addEventListener("change", ev => {
-    if (ev.target.id !== "es-zeit" || !/^\d{1,2}:\d{2}/.test(ev.target.value)) return;
-    const [h, m] = ev.target.value.split(":").map(Number);
-    const s = esAendern(x => { const d = new Date(x.z); d.setHours(h, m, 0, 0); x.z = d.getTime(); });
-    if (s) esRest(s);
-  });
-  // Eigene Themen: lange drücken entfernt sie aus der Auswahl (bisherige Einsätze behalten das Thema)
-  $("es-panel").addEventListener("pointerdown", ev => {
-    const c = ev.target.closest(".es-chip[data-eigen]"); esLang = false; clearTimeout(esDruckUhr);
-    if (!c) return;
-    esDruckUhr = setTimeout(() => {
-      esLang = true; const t = c.dataset.t;
-      if (confirm("„" + t + "“ aus der Auswahl entfernen? Bisherige Einsätze behalten das Thema.")) { const s = esStand(); s.eigene = s.eigene.filter(y => y !== t); esSpeichern(s); zeichneEinsatz(); }
-    }, 650);
-  });
-  ["pointerup", "pointercancel", "pointermove"].forEach(n => $("es-panel").addEventListener(n, ev => { if (n !== "pointermove" || Math.abs(ev.movementX) + Math.abs(ev.movementY) > 6) clearTimeout(esDruckUhr); }));
-  $("es-wahl").addEventListener("click", ev => { const b = ev.target.closest("[data-z]"); if (!b) return; esZeitraum = b.dataset.z; esRest(esStand()); });
-  $("es-verlauf").addEventListener("click", ev => {
-    if (ev.target.id === "es-mehr") { esMehr += 40; esRest(esStand()); return; }
-    const z = ev.target.closest(".es-zeile"); if (!z) return;
-    esOffen = esOffen === z.dataset.id ? null : z.dataset.id; zeichneEinsatz();
-    if (esOffen) window.scrollTo({ top: 0, behavior: "smooth" });
-  });
 
   // ---------- Auto im Dienst (seit 30.11.2026, Gregors Wunsch) ----------
   // Morgens einmal die Nummer des Autos eintippen: auf Heute, sobald der Outlook-Kalender heute einen "RK-Dienst" hat (ab 3 Stunden
-  // vorher), sonst jederzeit im Reiter Einsätze. Die Nummer steht dann oben auf Heute bis Dienstende laut Kalender (ohne Termin bis
+  // vorher; bis 02.12.2026 auch jederzeit im Reiter Einsätze, der jetzt der Selbsttest ist). Die Nummer steht dann oben auf Heute bis Dienstende laut Kalender (ohne Termin bis
   // Mitternacht) und, wenn Mitteilungen erlaubt sind, als Zahl am App-Symbol (das iPhone verlangt die Erlaubnis dafür).
   // Nach Dienstende verschwindet sie, die Zahl am Symbol beim nächsten Öffnen der App.
   const AUTO = "wv-auto";
@@ -2089,13 +1957,12 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   }
   function zeichneAuto() {
     const a = autoStand(), d = dienstHeute(), jetzt = Date.now(), tippt = el => document.activeElement && document.activeElement.tagName === "INPUT" && el.contains(document.activeElement);
-    const h = $("auto"), es = $("es-auto");
+    const h = $("auto");
     if (h && !tippt(h)) {
       // Auf Heute: mit Nummer immer, ohne Nummer nur an Diensttagen ab 3 Stunden vor Beginn bis Dienstende
       const zeigen = !!(a || (d && jetzt > d.s - 3 * 3600000 && jetzt < d.e));
       h.hidden = !zeigen; h.innerHTML = zeigen ? autoHtml(a, d, "auto") : "";
     }
-    if (es && !tippt(es)) es.innerHTML = autoHtml(a, d, "es-auto");
     autoBadge(a ? a.n : null);
     if (!a) autoMitteilung(null); // nach Dienstende die Mitteilung wieder wegräumen
     clearTimeout(autoUhr); if (a) autoUhr = setTimeout(zeichneAuto, Math.max(1000, Math.min(a.bis - jetzt + 1000, 3600000)));
@@ -2177,7 +2044,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     await entsperren();
     zeichneZeitung(); zeichneZeitungKarte(); kalSenden(); sendeHaken();
     if (!datei) zeichneEinkauf();
-    if (!datei) { esMerge(); if (!$("v-einsatz").hidden) zeichneEinsatz(); zeichneAuto(); }
+    if (!datei) zeichneAuto();
     if (lesen.an && lesen.liste[lesen.pos]) markiereArtikel(lesen.liste[lesen.pos].id); // nach dem Neuzeichnen die laufende Meldung wieder markieren
     if (!datei) wiederherstellen(); // pausierte Wiedergabe von vorher (seit 24.11.2026 abends)
     if (!datei) abgleichPruefen();
@@ -3136,7 +3003,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       if (neu.ausgabe !== zeitung.ausgabe || kern(neu) !== kern(zeitung)) { if (!lesen.an) await ladeZeitung(); else zeitungNeu = true; return; }
       if (JSON.stringify(neu.privat) === JSON.stringify(zeitung.privat)) return;
       zeitung.privat = neu.privat; zeitung.abgeglichen = neu.abgeglichen; geladenUm = Date.now();
-      if (await entsperren()) { if (!$("v-heute").hidden) zeichneHeute(); if (!$("v-einkauf").hidden) zeichneEinkauf(); if (!$("v-einsatz").hidden) zeichneEinsatz(); }
+      if (await entsperren()) { if (!$("v-heute").hidden) zeichneHeute(); if (!$("v-einkauf").hidden) zeichneEinkauf(); }
     } catch (e) {} finally { frischLaeuft = false; }
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - frischUm > 60000 && Date.now() - geladenUm <= 15 * 60000) frischHeute(); });
