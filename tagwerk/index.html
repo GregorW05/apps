@@ -769,6 +769,22 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     document.title = v === "heute" ? "Wieser Ventures" : "Wieser Ventures · " + ({ lernen: "Lernkartei", essen: "Meal Prep" }[v] || v.charAt(0).toUpperCase() + v.slice(1));
   }
   window.addEventListener("hashchange", zeige);
+  // Reiter auch mitten im Schwung-Scrollen wechseln (seit 09.12.2026): iOS nutzt den ersten Tipp dann nur zum Anhalten und
+  // schickt kein click. touchstart und touchend kommen trotzdem an, also selbst beim Loslassen umschalten.
+  (function () {
+    let start = null;
+    document.querySelectorAll("nav.leiste a").forEach(a => {
+      a.addEventListener("touchstart", e => { const t = e.touches[0]; start = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY, a } : null; }, { passive: true });
+      a.addEventListener("touchend", e => {
+        const t = e.changedTouches[0], s = start; start = null;
+        if (!s || s.a !== a || !t || Math.abs(t.clientX - s.x) > 14 || Math.abs(t.clientY - s.y) > 14) return;
+        e.preventDefault(); // sonst käme danach noch ein click
+        const ziel = a.getAttribute("href");
+        if (location.hash !== ziel) location.hash = ziel;
+      }, { passive: false });
+      a.addEventListener("touchcancel", () => { start = null; }, { passive: true });
+    });
+  })();
   if (offenMerk().einst) $("einst").open = true;
 
   // ---------- Startseite ----------
