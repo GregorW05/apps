@@ -180,6 +180,10 @@ details.rec[open] summary::after { content: "−"; }
 /* Eingebettet in Tagwerk: Kopfzeile aus, Übertragen-Knopf aus */
 .eingebettet header.top, .eingebettet #uebertragenZeile { display: none; }
 .eingebettet .wrap { padding-block: 12px 24px; }
+/* Seit 09.12.2026: eingebettet stehen die Zutaten im Reiter Einkauf der App Wieser Ventures, hier nur Planen, Fertig gekocht und Kochen */
+.einb-hinweis { display: none; margin: 0; color: var(--muted); font-size: .9rem; }
+.eingebettet .einb-hinweis { display: block; }
+.eingebettet #list, .eingebettet #listCard .bar { display: none; }
 /* Eingebettet in der App Wieser Ventures: Farben der Canada-Goose-Präsentation (seit 15.11.2026), eigenständige App unverändert */
 html.eingebettet { --bg: #F3F6F8; --surface: #ffffff; --ink: #0E2841; --muted: #4F6575; --line: #D3E0E8; --accent: #084F6A; --accent-ink: #ffffff; --soft: #E2EEF3; --done: #9AAFBC; }
 @media (prefers-color-scheme: dark) { html.eingebettet:not([data-theme="light"]) { --bg: #071827; --surface: #0E2336; --ink: #E4EEF4; --muted: #93AABA; --line: #1E3A52; --accent: #4CC3F0; --accent-ink: #06202F; --soft: #12324A; --done: #4F6A7C; color-scheme: dark } }
@@ -204,6 +208,7 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --surface: #0E2336; --ink: 
     </div>
     <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
     <div id="list"></div>
+    <p class="einb-hinweis">Abhaken im Reiter Einkauf, direkt unter deiner Einkaufsliste.</p>
     <div><button class="linkbtn" id="fertig" type="button"></button></div>
   </section>
 
@@ -521,9 +526,10 @@ for (const k in FOTOS) IMG_URL[k] = "bilder/" + k + ".jpg";
   const CHECK_SVG = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const boxWord = n => n === 1 ? "Box" : "Boxen";
 
+  const EINB = document.documentElement.classList.contains("eingebettet");
   function renderSeg() {
     $("seg").innerHTML =
-      '<button type="button" data-tab="' + SHOP + '" aria-pressed="' + (tab === SHOP) + '"><small>für ' + state.days + (state.days === 1 ? " Tag" : " Tage") + "</small><b>Einkaufen</b></button>" +
+      '<button type="button" data-tab="' + SHOP + '" aria-pressed="' + (tab === SHOP) + '"><small>für ' + state.days + (state.days === 1 ? " Tag" : " Tage") + "</small><b>" + (EINB ? "Planen" : "Einkaufen") + "</b></button>" +
       '<button type="button" data-tab="' + BOOK + '" aria-pressed="' + (tab === BOOK) + '"><small>Rezepte</small><b>Kochen</b></button>';
   }
 
@@ -665,6 +671,30 @@ for (const k in FOTOS) IMG_URL[k] = "bilder/" + k + ".jpg";
       lsSet("mp-einkauf-zusammenfassung", JSON.stringify({ stand: Date.now(), v: 2, tage: state.days, bis: untilDay(state.days), offen: rows.length - done, gesamt: rows.length, gefrierfach: state.frozen }));
     } catch (e) { }
   }
+  // Für den Reiter Einkauf der App Wieser Ventures (seit 09.12.2026, gleicher Speicher): alle Zeilen der Liste in der Reihenfolge von oben.
+  // Die App hakt direkt in mp-einkauf-state.checked ab, das storage-Ereignis unten holt es hierher.
+  function fuerApp() {
+    try {
+      const rows = currentRows(), kit = kitRows(), extra = extraRows();
+      const zeile = r => ({ k: r.key, n: r.name, q: r.qty, h: r.hint, s: r.src });
+      const gruppen = [];
+      AREAS.forEach((area, ai) => {
+        const rs = rows.filter(r => r.area === ai).sort((x, y) => shopPos(x) - shopPos(y));
+        if (rs.length) gruppen.push({ t: area, z: rs.map(zeile) });
+      });
+      if (extra.some(r => !state.checked[r.key])) gruppen.push({ t: "Sonstiges", z: extra.map(zeile) });
+      if (kit.length && kit.some(r => !state.checked[r.key])) gruppen.push({ t: "Küche, einmalig", z: kit.map(zeile) });
+      const t = JSON.stringify({ v: 1, tage: state.days, bis: untilDay(state.days), gefrierfach: state.frozen, gruppen });
+      if (lsGet("mp-einkauf-zeilen") !== t) lsSet("mp-einkauf-zeilen", t);
+      if (!lsGet(LS_STATE)) lsSet(LS_STATE, JSON.stringify(state));
+    } catch (e) { }
+  }
+  window.addEventListener("storage", ev => {
+    if (ev.key !== LS_STATE || !ev.newValue) return;
+    const next = normalize(safeParse(ev.newValue));
+    if (JSON.stringify(next) === JSON.stringify(state)) return;
+    state = next; renderAll();
+  });
   $("uebertragen").onclick = async () => {
     const t = "Meal Prep Stand " + new Date().toISOString().slice(0, 10) + "\n" + JSON.stringify(state);
     try { await navigator.clipboard.writeText(t); $("uebertragen").textContent = "Kopiert. In Tagwerk unter Stand übernehmen einfügen."; }
@@ -726,6 +756,7 @@ for (const k in FOTOS) IMG_URL[k] = "bilder/" + k + ".jpg";
     const book = tab === BOOK;
     $("setup").hidden = book; $("listCard").hidden = book; $("recCard").hidden = !book;
     if (book) renderBook(); else { $("recipes").dataset.book = ""; renderSetup(); renderList(); }
+    fuerApp();
   }
 
   // ---------- Speichern und Sync ----------
@@ -831,7 +862,7 @@ for (const k in FOTOS) IMG_URL[k] = "bilder/" + k + ".jpg";
       const key = row.dataset.key;
       if (el.checked) state.checked[key] = true; else delete state.checked[key];
       row.classList.toggle("is-done", el.checked);
-      changed(); renderProgress();
+      changed(); renderProgress(); fuerApp();
     }
   });
 

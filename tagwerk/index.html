@@ -52,8 +52,13 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .ansicht { max-width: 640px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: calc(20px + env(safe-area-inset-top, 0px)) calc(var(--leiste) + 28px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 16px; }
-.rahmen { position: fixed; left: 0; right: 0; top: env(safe-area-inset-top, 0px); bottom: calc(var(--leiste) + env(safe-area-inset-bottom, 0px)); }
+.rahmen { position: fixed; left: 0; right: 0; top: env(safe-area-inset-top, 0px); bottom: calc(var(--leiste) + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
 .rahmen iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
+.rahmen-kopf { flex: none; display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.rahmen-kopf a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--hl); font-weight: 650; text-decoration: none; }
+.rahmen-kopf b { font-size: .95rem; color: var(--ink); }
+.rahmen-innen { position: relative; flex: 1; min-height: 0; }
+.rahmen-innen iframe { position: absolute; inset: 0; }
 .laedt { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: .95rem; pointer-events: none; }
 
 /* Kopf: Titel in Navy, Schlüsselwort in Cyan wie die Folientitel */
@@ -306,44 +311,17 @@ details.mehr .liste-innen { display: grid; gap: 10px; padding: 4px 0 8px; }
 .ek-mp { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 #v-einkauf .karte + .karte { margin-top: 14px; }
 html.laptop #v-einkauf { max-width: 700px; }
-/* Einsätze (seit 30.11.2026, Gregors Wunsch): ein Tipp pro Einsatz, Themen per Mehrfachauswahl, kaum Tippen */
-.karte.einsatz { --akzent: var(--petrol); --leiste-farbe: var(--petrol); }
-#v-einsatz .karte + .karte { margin-top: 14px; }
-html.laptop #v-einsatz { max-width: 700px; }
-.es-plus { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 76px; margin-top: 4px; border: 0; border-radius: var(--r); background: var(--petrol); color: #fff; font: inherit; font-size: 1.25rem; font-weight: 700; cursor: pointer; -webkit-user-select: none; user-select: none; }
-.es-plus:active { transform: scale(.985); }
-.es-plus b { font-size: 1.9rem; line-height: 1; font-weight: 500; }
-.es-panel { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); }
-.es-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.es-kopf b { font-size: 1rem; }
-.es-kopf b span { display: block; font-size: .82rem; font-weight: 500; color: var(--muted); }
-.es-zeit { font: inherit; font-size: .95rem; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
-.es-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 7px; }
-.es-chip { min-height: 48px; padding: 5px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: .86rem; font-weight: 600; line-height: 1.15; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-hyphens: manual; hyphens: manual; overflow-wrap: break-word; }
-.es-fuss .knopf { background: var(--petrol); color: #fff; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .es-fuss .knopf { background: #4CC3F0; color: #071827; } }
-:root[data-theme="dark"] .es-fuss .knopf { background: #4CC3F0; color: #071827; }
-.es-chip:active { transform: scale(.97); }
-.es-chip[aria-pressed="true"] { --sel: var(--petrol); background: var(--sel); border-color: var(--sel); color: #fff; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .es-chip[aria-pressed="true"] { --sel: #4CC3F0; color: #071827; } }
-:root[data-theme="dark"] .es-chip[aria-pressed="true"] { --sel: #4CC3F0; color: #071827; }
-.es-chip.neu { border-style: dashed; color: var(--muted); }
-.es-fuss { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.es-zahlen { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.es-zahl { padding: 10px 4px; border-radius: var(--r); background: var(--surface-2); text-align: center; }
-.es-zahl b { display: block; font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.es-zahl span { font-size: .75rem; color: var(--muted); font-weight: 600; }
-.es-tit { margin: 6px 0 0; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--label); }
-.es-tit span { margin-left: 6px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); }
-.es-themen { display: grid; gap: 6px; }
-.es-thema { display: grid; grid-template-columns: minmax(0, 8.5em) minmax(0, 1fr) 2.4em; gap: 8px; align-items: center; font-size: .9rem; }
-.es-thema i { display: block; height: 8px; border-radius: 4px; background: var(--hl); min-width: 3px; }
-.es-thema em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
-.es-zeile { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 10px; width: 100%; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.es-zeile time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .92rem; }
-.es-zeile span { font-size: .95rem; }
-.es-zeile span.leer { color: var(--muted); font-style: italic; }
-.es-zeile[aria-current="true"] { background: var(--surface-2); }
+/* Meal Prep im Reiter Einkauf (seit 09.12.2026, Gregors Wunsch: ein Einkaufsreiter statt zwei). Zutaten direkt unter der Einkaufsliste */
+.mp-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mp-kopf .sp-meta { flex: 1 1 12em; }
+.eintrag.todo.mp { grid-template-columns: 26px minmax(0, 1fr) auto; }
+.eintrag.todo.mp .td-text { display: block; -webkit-line-clamp: unset; cursor: default; }
+.mp-menge { padding-top: 2px; font-size: .88rem; font-weight: 650; text-align: right; white-space: nowrap; color: var(--ink); }
+.eintrag.todo.mp.erledigt .mp-menge { opacity: .5; text-decoration: line-through; }
+#ek-mp-liste:empty { display: none; }
+/* Lernkartei ohne eigenen Reiter (seit 09.12.2026): kleiner Link ganz unten in der To-do-Karte */
+.td-fuss { margin: 4px 0 0; padding-top: 6px; border-top: 1px solid var(--line); text-align: right; }
+.td-fuss a { display: inline-flex; align-items: center; min-height: 36px; color: var(--muted); font-size: .84rem; font-weight: 600; text-decoration: none; }
 /* Auto im Dienst (seit 30.11.2026, Gregors Wunsch): Fahrzeugnummer morgens eintippen, steht bis Dienstende oben auf Heute */
 .auto { margin-top: 10px; }
 .karte .auto { margin-top: 2px; }
@@ -541,14 +519,13 @@ textarea { min-height: 96px; font-size: .85rem; font-family: ui-monospace, Menlo
 /* Leiste unten */
 nav.leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
-nav.leiste div { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); height: var(--leiste); }
+nav.leiste div { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); height: var(--leiste); }
 nav.leiste a { display: grid; justify-items: center; align-content: center; gap: 2px; text-decoration: none; color: var(--muted); font-size: .72rem; font-weight: 600; letter-spacing: .02em; min-height: 44px; position: relative; }
 nav.leiste svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 nav.leiste a[aria-current="page"] { color: var(--ink); }
 nav.leiste a[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; background: var(--akzent); }
 nav.leiste a[data-v="heute"] { --akzent: var(--heute); } nav.leiste a[data-v="zeitung"] { --akzent: var(--zeitung); }
-nav.leiste a[data-v="lernen"] { --akzent: var(--lernen); } nav.leiste a[data-v="essen"] { --akzent: var(--essen); }
-nav.leiste a[data-v="einkauf"] { --akzent: var(--einkauf); } nav.leiste a[data-v="einsatz"] { --akzent: var(--hl); }
+nav.leiste a[data-v="einkauf"] { --akzent: var(--einkauf); }
 /* Laptop-Ansicht (seit 15.11.2026): automatisch ab 1000 px Breite, erzwingbar mit ?ansicht=laptop oder ?ansicht=handy.
    Leiste oben, Startseite zweispaltig, Zeitung als breitere Lesespalte */
 html.laptop .ansicht { max-width: 1180px; padding-block: calc(var(--leiste) + 28px) 48px; }
@@ -563,7 +540,7 @@ html.laptop #v-heute > .klein { grid-area: fuss; }
 html.laptop #v-zeitung { max-width: 860px; }
 html.laptop .zt article p { font-size: 1.06rem; }
 html.laptop nav.leiste { top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line); padding-bottom: 0; }
-html.laptop nav.leiste div { max-width: 1180px; padding: 0 16px; grid-template-columns: repeat(5, 150px); justify-content: start; gap: 4px; }
+html.laptop nav.leiste div { max-width: 1180px; padding: 0 16px; grid-template-columns: repeat(3, 150px); justify-content: start; gap: 4px; }
 html.laptop nav.leiste a { grid-auto-flow: column; justify-content: center; align-items: center; gap: 8px; font-size: .92rem; }
 html.laptop nav.leiste a[aria-current="page"]::before { top: auto; bottom: 0; left: 18%; right: 18%; border-radius: 3px 3px 0 0; }
 html.laptop .rahmen { top: var(--leiste); bottom: 0; }
@@ -626,6 +603,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   <section class="karte todos" aria-labelledby="k-todos-titel">
     <h2 id="k-todos-titel">To-dos <span id="k-todos-info"></span></h2>
     <div class="liste" id="k-todos"><p class="zeile">Lädt</p></div>
+    <p class="td-fuss"><a href="#lernen">Lernkartei ›</a></p>
   </section>
 
   <section class="karte spiel" aria-labelledby="k-spiel">
@@ -673,9 +651,10 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   <p class="fuss" id="z-fuss"></p>
 </main>
 
-<section id="v-lernen" class="rahmen" aria-label="Lernen" hidden><div class="laedt">Lernkartei lädt</div><iframe title="Lernkartei" data-src="../lernkartei/?einbetten=1"></iframe></section>
-<section id="v-essen" class="rahmen" aria-label="Essen" hidden><div class="laedt">Meal Prep lädt</div><iframe title="Meal Prep" data-src="../mealprep/?einbetten=1"></iframe></section>
-<!-- Einkauf (seit 28.11.2026): allgemeine Einkaufsliste, getrennt vom Meal Prep -->
+<!-- Seit 09.12.2026 ohne eigenen Reiter: Lernkartei über den Link unter den To-dos, Meal Prep planen über den Reiter Einkauf -->
+<section id="v-lernen" class="rahmen" aria-label="Lernkartei" hidden><div class="rahmen-kopf"><a href="#heute">‹ Heute</a><b>Lernkartei</b></div><div class="rahmen-innen"><div class="laedt">Lernkartei lädt</div><iframe title="Lernkartei" data-src="../lernkartei/?einbetten=1"></iframe></div></section>
+<section id="v-essen" class="rahmen" aria-label="Meal Prep planen" hidden><div class="rahmen-kopf"><a href="#einkauf">‹ Einkauf</a><b>Meal Prep planen</b></div><div class="rahmen-innen"><div class="laedt">Meal Prep lädt</div><iframe title="Meal Prep" data-src="../mealprep/?einbetten=1"></iframe></div></section>
+<!-- Einkauf (seit 28.11.2026): allgemeine Einkaufsliste; seit 09.12.2026 stehen die Meal-Prep-Zutaten darunter (Gregors Wunsch: ein Einkaufsreiter statt zwei) -->
 <main id="v-einkauf" class="ansicht" aria-labelledby="h-einkauf" hidden>
   <header><p class="eyebrow">Wieser Ventures</p><h1 id="h-einkauf">Einkauf</h1><p class="wetter" id="ek-kurz"></p></header>
   <section class="karte einkauf" aria-labelledby="k-einkauf">
@@ -686,32 +665,11 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     <p class="sp-meta" id="ek-sync"></p>
   </section>
   <section class="karte essen" aria-labelledby="k-ek-mp">
-    <h2 id="k-ek-mp">Meal Prep</h2>
-    <div class="ek-mp"><p class="zeile" id="ek-mp-text">Die Zutaten fürs Meal Prep stehen im Reiter Essen.</p><a class="knopf kompakt" href="#essen">Zum Meal-Prep-Einkauf</a></div>
+    <h2 id="k-ek-mp">Meal Prep <span id="k-ek-mp-info"></span></h2>
+    <div class="mp-kopf"><p class="sp-meta" id="ek-mp-text">Lädt</p><a class="knopf kompakt" href="#essen">Planen und Rezepte</a></div>
+    <div class="liste" id="ek-mp-liste"></div>
   </section>
 </main>
-<!-- Einsätze (seit 30.11.2026, Gregors Wunsch): ein Tipp pro Einsatz, Themen per Mehrfachauswahl, Sicherung über den Server -->
-<main id="v-einsatz" class="ansicht" aria-labelledby="h-einsatz" hidden>
-  <header><p class="eyebrow">Rettungsdienst</p><h1 id="h-einsatz">Einsätze</h1><p class="wetter" id="es-kurz"></p></header>
-  <section class="karte einsatz" aria-labelledby="k-einsatz">
-    <h2 id="k-einsatz">Neuer Einsatz <span id="k-einsatz-info"></span></h2>
-    <div class="auto" id="es-auto"></div>
-    <button type="button" class="es-plus" id="es-plus"><b aria-hidden="true">+</b> Einsatz</button>
-    <div class="es-panel" id="es-panel" hidden></div>
-    <p class="sp-meta" id="es-sync"></p>
-  </section>
-  <section class="karte einsatz" aria-labelledby="k-es-zahlen">
-    <h2 id="k-es-zahlen">Zähler</h2>
-    <div class="es-zahlen" id="es-zahlen"></div>
-    <div class="es-kopf"><p class="es-tit">Häufigste Themen</p><div class="ek-bereiche" id="es-wahl" role="radiogroup" aria-label="Zeitraum"></div></div>
-    <div class="es-themen" id="es-themen"></div>
-  </section>
-  <section class="karte einsatz" aria-labelledby="k-es-verlauf">
-    <h2 id="k-es-verlauf">Verlauf</h2>
-    <div id="es-verlauf"></div>
-  </section>
-</main>
-
 <div class="leser" id="leser" role="dialog" aria-modal="true" aria-labelledby="leser-betreff" hidden>
   <div class="leser-kopf"><b id="leser-titel">Mail</b><button type="button" class="leser-zu" id="leser-zu" aria-label="Schließen">×</button></div>
   <div class="leser-text" id="leser-text"><h2 id="leser-betreff"></h2><p class="leser-meta" id="leser-meta"></p><p class="leser-body" id="leser-body"></p></div>
@@ -736,10 +694,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
 <nav class="leiste" aria-label="Bereiche"><div>
   <a href="#heute" data-v="heute" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 15a5.5 5.5 0 0 1 11 0"/><path d="M3 15h18M7 19h10M12 4.5v2M5.2 8.2l1.4 1.4M18.8 8.2l-1.4 1.4"/></svg>Heute</a>
   <a href="#zeitung" data-v="zeitung"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg>Zeitung</a>
-  <a href="#lernen" data-v="lernen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="13" height="13" rx="2.5"/><path d="M4 16V6.5A2.5 2.5 0 0 1 6.5 4H16"/></svg>Lernen</a>
-  <a href="#essen" data-v="essen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12h17a8.5 8.5 0 0 1-17 0Z"/><path d="M9 4.5c-.8 1 .8 2 0 3M12.5 4.5c-.8 1 .8 2 0 3M16 4.5c-.8 1 .8 2 0 3"/></svg>Essen</a>
   <a href="#einkauf" data-v="einkauf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4L5 8Z"/><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5"/></svg>Einkauf</a>
-  <a href="#einsatz" data-v="einsatz"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>Einsätze</a>
 </div></nav>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -772,7 +727,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   window.addEventListener("pagehide", merkePosition);
   let posWieder = false;
   const WT = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-  const ANSICHTEN = ["heute", "zeitung", "lernen", "essen", "einkauf", "einsatz"];
+  const ANSICHTEN = ["heute", "zeitung", "lernen", "essen", "einkauf"];
   let zeitung = null, privat = null, geladenUm = 0, zeitungIstHeute = true;
 
   // ---------- Schlüssel über die Adresse (?k=), seit 15.11.2026 ----------
@@ -795,7 +750,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (lsGet(KEY) && !alleinstehend()) adresse(lsGet(KEY));
   })();
 
-  // ---------- Ansichten über die Adresse (#heute, #zeitung, #lernen, #essen) ----------
+  // ---------- Ansichten über die Adresse (#heute, #zeitung, #einkauf; #lernen und #essen seit 09.12.2026 ohne eigenen Reiter) ----------
   function rahmenLaden(v) {
     const f = document.querySelector("#v-" + v + " iframe");
     if (f && !f.getAttribute("src")) { f.addEventListener("load", () => { const l = f.previousElementSibling; if (l) l.hidden = true; }, { once: true }); f.src = f.dataset.src; }
@@ -804,14 +759,14 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     let v = location.hash.slice(1);
     if (!ANSICHTEN.includes(v)) v = "heute";
     ANSICHTEN.forEach(a => { $("v-" + a).hidden = a !== v; });
-    document.querySelectorAll("nav.leiste a").forEach(a => { if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    const reiter = v === "essen" ? "einkauf" : v === "lernen" ? "heute" : v;
+    document.querySelectorAll("nav.leiste a").forEach(a => { if (a.dataset.v === reiter) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (v === "lernen" || v === "essen") rahmenLaden(v);
     if (v === "heute") zeichneHeute();
     if (v === "heute") window.scrollTo(0, 0);
     if (v === "einkauf") { zeichneEinkauf(); window.scrollTo(0, 0); }
-    if (v === "einsatz") { zeichneEinsatz(); window.scrollTo(0, 0); }
     if (v === "zeitung") window.scrollTo(0, zeitung ? leseStand(zeitung.ausgabe).y || 0 : 0);
-    document.title = v === "heute" ? "Wieser Ventures" : "Wieser Ventures · " + v.charAt(0).toUpperCase() + v.slice(1);
+    document.title = v === "heute" ? "Wieser Ventures" : "Wieser Ventures · " + ({ lernen: "Lernkartei", essen: "Meal Prep" }[v] || v.charAt(0).toUpperCase() + v.slice(1));
   }
   window.addEventListener("hashchange", zeige);
   if (offenMerk().einst) $("einst").open = true;
@@ -1741,7 +1696,6 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   }
   function hakenInfo() {
     if ($("ek-sync")) ekSyncInfo();
-    if ($("es-sync")) esSyncInfo();
     const el = $("k-todos-sync"); if (!el) return;
     const q = (lies(SCHLANGE) || []).length, n = Object.keys(hakenStand()).length;
     el.textContent = q ? q + (q === 1 ? " Haken wartet" : " Haken warten") + " auf Verbindung" : abgleichMeldung ? abgleichMeldung : n ? "Abgehakt. Der Server trägt es in etwa einer Minute ein, Ziehen zum Aktualisieren holt den neuen Stand." : "";
@@ -1828,16 +1782,36 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     const q = (lies(SCHLANGE) || []).filter(x => x.a === "einkauf").length;
     $("ek-sync").textContent = q ? "Wartet auf Verbindung." : Object.keys(ekLokal()).length ? "Gespeichert. Der Server trägt es in etwa einer Minute ein." : "";
   }
+  // Meal Prep im Reiter Einkauf (seit 09.12.2026, Gregors Wunsch: kein zweiter Einkaufsreiter). Die Meal-Prep-App (iframe #v-essen,
+  // gleicher Speicher) rechnet die Zutaten und legt sie in mp-einkauf-zeilen ab, die Haken stehen in ihrem Zustand mp-einkauf-state.checked.
+  // Ein Haken hier schreibt direkt dort hinein, die eingebettete App liest ihn über das storage-Ereignis nach. Gibt die Zahl offener Zutaten zurück.
   function ekMp() {
-    const z = lies("mp-einkauf-zusammenfassung"), el = $("ek-mp-text");
-    if (!z || !z.gesamt) { el.textContent = "Die Zutaten fürs Meal Prep stehen im Reiter Essen."; return; }
-    el.innerHTML = z.offen ? "<b>" + z.offen + " von " + z.gesamt + "</b> Zutaten für " + z.tage + (z.tage === 1 ? " Tag" : " Tage") + " noch offen." : "Alle Zutaten fürs Meal Prep sind im Wagen.";
+    const z = lies("mp-einkauf-zeilen"), st = lies(ESSEN), el = $("ek-mp-text"), info = $("k-ek-mp-info"), box = $("ek-mp-liste");
+    if (!z || !Array.isArray(z.gruppen)) { rahmenLaden("essen"); el.textContent = "Meal Prep lädt."; info.textContent = ""; box.innerHTML = ""; return 0; }
+    const an = (st && st.checked) || {}, alle = [];
+    z.gruppen.forEach(g => (g.z || []).forEach(r => alle.push(r)));
+    const offen = alle.filter(r => !an[r.k]), wagen = alle.filter(r => an[r.k]);
+    info.textContent = offen.length ? offen.length + " offen" : "";
+    el.innerHTML = alle.length ? "Für <b>" + z.tage + (z.tage === 1 ? " Tag" : " Tage") + "</b>, reicht bis " + esc(z.bis) + " Mittag" +
+      (z.gefrierfach ? " · " + z.gefrierfach + (z.gefrierfach === 1 ? " Box" : " Boxen") + " im Gefrierfach" : "") : "Nichts zu kaufen. Tage und Gerichte stellst du unter Planen ein.";
+    const zeile = r => {
+      const e = !!an[r.k], meta = [r.s, r.h].filter(Boolean).join(" · ");
+      return '<div class="eintrag todo mp' + (e ? " erledigt" : "") + '" data-k="' + esc(r.k) + '"><button type="button" class="haken" aria-pressed="' + e + '" aria-label="' +
+        esc(r.n) + (e ? " wieder auf die Liste" : " in den Wagen") + '">' + (e ? "✓" : "") + '</button><div class="td-inhalt"><p class="td-text">' + esc(r.n) + "</p>" +
+        (meta ? '<p class="td-meta">' + esc(meta) + "</p>" : "") + '</div><span class="mp-menge">' + esc(r.q || "") + "</span></div>";
+    };
+    let h = "";
+    z.gruppen.forEach(g => { const rs = (g.z || []).filter(r => !an[r.k]); if (rs.length) h += '<h3 class="gruppe">' + esc(g.t) + " <span>" + rs.length + "</span></h3>" + rs.map(zeile).join(""); });
+    if (alle.length && !offen.length) h = '<p class="zeile">Alle Zutaten sind im Wagen.</p>';
+    if (wagen.length) h += '<details class="mehr" data-merk="mp-wagen"' + (offenMerk()["mp-wagen"] ? " open" : "") + "><summary>Im Wagen <span>" + wagen.length +
+      '</span></summary><div class="liste-innen">' + wagen.map(zeile).join("") + "</div></details>";
+    box.innerHTML = h;
+    return offen.length;
   }
   function zeichneEinkauf() {
     ekUebernehmen();
     const { liste, daten } = ekListe(), offen = liste.filter(a => !a.e), wagen = liste.filter(a => a.e);
     $("k-einkauf-info").textContent = offen.length ? offen.length + " offen" : "";
-    $("ek-kurz").textContent = offen.length ? (offen.length === 1 ? "1 Sache" : offen.length + " Sachen") + " auf der Liste" : daten ? "Alles erledigt" : "";
     const zeile = a => '<div class="eintrag todo ek' + (a.e ? " erledigt" : "") + '" data-id="' + esc(a.id) + '"><button type="button" class="haken" aria-pressed="' + a.e + '" aria-label="' +
       esc(a.n) + (a.e ? " wieder auf die Liste" : " in den Wagen") + '">' + (a.e ? "✓" : "") + '</button><div class="td-inhalt"><p class="td-text">' + esc(a.n) + "</p>" +
       (ekOffen === a.id && !a.e ? '<div class="ek-akt">' + EK_BEREICHE.map(b => '<button type="button" class="ek-chip" data-akt="bereich" data-b="' + b + '" aria-checked="' + (b === a.b) + '">' + b + "</button>").join("") +
@@ -1852,7 +1826,10 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (wagen.length) h += '<div class="ek-wagen"><h3 class="gruppe">Im Wagen <span>' + wagen.length + '</span></h3><button type="button" class="ek-chip" id="ek-leeren">Von der Liste nehmen</button></div>' + wagen.map(zeile).join("");
     $("ek-liste").innerHTML = h;
     ekSyncInfo();
-    ekMp();
+    const mpOffen = ekMp(), teile = [];
+    if (offen.length) teile.push(offen.length === 1 ? "1 Sache" : offen.length + " Sachen");
+    if (mpOffen) teile.push(mpOffen + (mpOffen === 1 ? " Zutat" : " Zutaten") + " fürs Meal Prep");
+    $("ek-kurz").textContent = teile.length ? teile.join(" und ") + " offen" : daten ? "Alles erledigt" : "";
   }
   ekBereichZeichnen();
   $("ek-text").addEventListener("input", () => { if (!ekBereichFest) { const b = ekRaten($("ek-text").value); if (b !== ekBereich) { ekBereich = b; ekBereichZeichnen(); } } });
@@ -1881,165 +1858,28 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (e.target.closest(".td-text") && !a.e) { ekOffen = ekOffen === id ? null : id; zeichneEinkauf(); }
   });
   // Meal-Prep-Stand kann sich im eingebetteten Reiter ändern (gleicher Speicher)
-  window.addEventListener("storage", e => { if (e.key === "mp-einkauf-zusammenfassung" && !$("v-einkauf").hidden) ekMp(); });
-
-  // ---------- Einsätze (seit 30.11.2026, Gregors Wunsch) ----------
-  // "+ Einsatz" legt sofort einen Einsatz mit Uhrzeit an, darunter wählt man per Antippen ein oder mehrere Themen (kaum Tippen).
-  // Gespeichert wird im Gerät (wv-einsatz); jede Änderung geht verschlüsselt wie die Haken an den Server (todo-sync.ps1 ->
-  // C:\Users\drago\Claude\einsaetze\einsaetze.py -> einsaetze.json). export_app.py gibt die Liste im privaten Teil zurück, die App
-  // übernimmt davon nur Einsätze, die sie nicht kennt (neues Gerät, geleerter Speicher). Lokal Gelöschtes bleibt gelöscht.
-  const ES = "wv-einsatz";
-  const ES_THEMEN = ["Taxi", "Kollaps", "Sturz", "Kopftrauma", "Atemnot", "Brustschmerz", "Schlaganfall", "Krampfanfall", "Bauchschmerzen", "Unterzucker",
-    "Intox", "Psychisch", "Fraktur", "Verkehrsunfall", "Infekt", "Reanimation", "Fehlfahrt", "Sonstiges"];
-  // Feste Trennstellen nur für die Anzeige der Knöpfe (drei Spalten am iPhone), gespeichert wird das Wort ohne Trennzeichen
-  const ES_TRENN = { Bauchschmerzen: "Bauch&shy;schmerzen", Verkehrsunfall: "Verkehrs&shy;unfall", Brustschmerz: "Brust&shy;schmerz", Krampfanfall: "Krampf&shy;anfall",
-    Schlaganfall: "Schlag&shy;anfall", Kopftrauma: "Kopf&shy;trauma", Unterzucker: "Unter&shy;zucker", Reanimation: "Reani&shy;mation" };
-  let esOffen = null, esZeitraum = "monat", esMehr = 40, esSendUhr = 0, esDruckUhr = 0, esLang = false;
-  function esStand() {
-    const s = lies(ES);
-    if (!s || !Array.isArray(s.liste)) return { liste: [], eigene: [], weg: [] };
-    return { liste: s.liste.filter(e => e && e.id && e.z), eigene: Array.isArray(s.eigene) ? s.eigene : [], weg: Array.isArray(s.weg) ? s.weg : [] };
-  }
-  function esSpeichern(s) { s.liste.sort((a, b) => a.z - b.z); s.weg = s.weg.slice(-500); lsSet(ES, JSON.stringify(s)); }
-  const esChips = s => ES_THEMEN.concat(s.eigene.filter(t => !ES_THEMEN.includes(t)));
-  const esTag = z => { const d = new Date(z); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
-  const esUhr = z => new Date(z).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" });
-  function esTagText(z) {
-    const g = new Date(); g.setDate(g.getDate() - 1);
-    if (esTag(z) === esTag(Date.now())) return "Heute";
-    if (esTag(z) === esTag(g)) return "Gestern";
-    const d = new Date(z); return WT[d.getDay()].slice(0, 2) + " " + String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + ".";
-  }
-  function esSenden(was, e) {
-    if (!lsGet(KEY)) return; // ohne Schlüssel nur im Gerät
-    // Pro Einsatz zählt nur der letzte Stand, ältere noch nicht verschickte Änderungen fallen weg
-    const q = (lies(SCHLANGE) || []).filter(x => !(x.a === "einsatz" && x.id === e.id));
-    q.push(was === "loeschen" ? { a: "einsatz", was, id: e.id, h: "es-" + e.id + "-weg", ts: Date.now() }
-      : { a: "einsatz", was: "setzen", id: e.id, z: e.z, t: e.t.slice(0, 12), h: "es-" + e.id + "-" + Date.now(), ts: Date.now() });
-    lsSet(SCHLANGE, JSON.stringify(q));
-    esSyncInfo(); clearTimeout(esSendUhr); esSendUhr = setTimeout(sendeHaken, 1500);
-  }
-  function esMerge() {
-    if (!(privat && zeitungIstHeute && privat.einsaetze && Array.isArray(privat.einsaetze.liste))) return;
-    const s = esStand(), da = new Set(s.liste.map(e => e.id)), weg = new Set(s.weg); let neu = 0;
-    privat.einsaetze.liste.forEach(e => {
-      if (!e || !e.id || !e.z || da.has(e.id) || weg.has(e.id)) return;
-      const t = Array.isArray(e.t) ? e.t.map(String) : [];
-      s.liste.push({ id: String(e.id), z: +e.z, t }); neu++;
-      t.forEach(x => { if (!esChips(s).includes(x)) s.eigene.push(x); });
-    });
-    if (neu) esSpeichern(s);
-  }
-  function esSyncInfo() {
-    const el = $("es-sync"); if (!el) return;
-    const q = (lies(SCHLANGE) || []).filter(x => x.a === "einsatz").length;
-    el.textContent = !lsGet(KEY) ? "Nur auf diesem Gerät gespeichert. Mit dem Schlüssel (Einstellungen auf Heute) sichert die App die Einsätze auch am Server."
-      : q ? "Gespeichert. Die Sicherung am Server folgt, sobald Netz da ist." : "";
-  }
-  function esPanel(s) {
-    const p = $("es-panel"), e = esOffen && s.liste.find(x => x.id === esOffen);
-    if (!e) { p.hidden = true; p.innerHTML = ""; esOffen = null; return; }
-    const nr = s.liste.filter(x => esTag(x.z) === esTag(e.z) && x.z <= e.z).length, d = new Date(e.z);
-    const wert = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-    p.hidden = false;
-    p.innerHTML = '<div class="es-kopf"><b>Was war es?<span>' + esc(nr + ". Einsatz, " + esTagText(e.z)) + '</span></b><input type="time" class="es-zeit" id="es-zeit" value="' + wert + '" aria-label="Uhrzeit des Einsatzes"></div>' +
-      '<div class="es-chips" role="group" aria-label="Themen">' + esChips(s).map(t => '<button type="button" class="es-chip" data-t="' + esc(t) + '" aria-pressed="' + e.t.includes(t) + '"' +
-      (ES_THEMEN.includes(t) ? "" : ' data-eigen="1" title="Lange drücken zum Entfernen"') + ">" + (Object.prototype.hasOwnProperty.call(ES_TRENN, t) ? ES_TRENN[t] : esc(t)) + "</button>").join("") + '<button type="button" class="es-chip neu" data-neu="1">+ Eigenes</button></div>' +
-      '<div class="es-fuss"><button type="button" class="ek-chip loeschen" data-akt="loeschen">Einsatz löschen</button><button type="button" class="knopf kompakt" data-akt="fertig">Fertig</button></div>';
-  }
-  function esRest(s) {
-    const jetzt = new Date(), heute = esTag(jetzt), mo = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() - (jetzt.getDay() + 6) % 7).getTime();
-    const monat = new Date(jetzt.getFullYear(), jetzt.getMonth(), 1).getTime(), l = s.liste;
-    const nH = l.filter(e => esTag(e.z) === heute).length, nW = l.filter(e => e.z >= mo).length, nM = l.filter(e => e.z >= monat).length;
-    $("k-einsatz-info").textContent = nH ? nH + " heute" : "";
-    $("es-kurz").textContent = l.length ? (nH === 1 ? "1 Einsatz" : nH + " Einsätze") + " heute, " + l.length + " insgesamt" : "Tipp auf + Einsatz, sobald es losgeht.";
-    $("es-zahlen").innerHTML = [[nH, "Heute"], [nW, "Woche"], [nM, "Monat"], [l.length, "Gesamt"]].map(x => '<div class="es-zahl"><b>' + x[0] + "</b><span>" + x[1] + "</span></div>").join("");
-    $("es-wahl").innerHTML = [["monat", "Monat"], ["gesamt", "Gesamt"]].map(x => '<button type="button" class="ek-chip" role="radio" data-z="' + x[0] + '" aria-checked="' + (esZeitraum === x[0]) + '">' + x[1] + "</button>").join("");
-    const basis = esZeitraum === "monat" ? l.filter(e => e.z >= monat) : l, zahl = {};
-    basis.forEach(e => e.t.forEach(t => { zahl[t] = (zahl[t] || 0) + 1; }));
-    const top = Object.keys(zahl).sort((a, b) => zahl[b] - zahl[a] || a.localeCompare(b, "de")), max = top.length ? zahl[top[0]] : 1, ohne = basis.filter(e => !e.t.length).length;
-    $("es-themen").innerHTML = (top.length ? top.map(t => '<div class="es-thema"><span>' + esc(t) + '</span><i style="width:' + Math.max(2, Math.round(zahl[t] / max * 100)) + '%"></i><em>' + zahl[t] + "</em></div>").join("")
-      : '<p class="zeile">' + (basis.length ? "Noch keine Themen gewählt." : esZeitraum === "monat" ? "Diesen Monat noch keine Einsätze." : "Noch keine Einsätze.") + "</p>") +
-      (ohne && top.length ? '<p class="sp-meta">' + ohne + " ohne Thema</p>" : "");
-    const neueste = l.slice().reverse(), zeig = neueste.slice(0, esMehr);
-    let h = "", tag = 0;
-    zeig.forEach(e => {
-      const t = esTag(e.z);
-      if (t !== tag) { tag = t; h += '<p class="es-tit">' + esTagText(e.z) + " <span>" + l.filter(x => esTag(x.z) === t).length + "</span></p>"; }
-      h += '<button type="button" class="es-zeile" data-id="' + esc(e.id) + '"' + (e.id === esOffen ? ' aria-current="true"' : "") + "><time>" + esUhr(e.z) + "</time>" +
-        (e.t.length ? "<span>" + esc(e.t.join(", ")) + "</span>" : '<span class="leer">ohne Thema</span>') + "</button>";
-    });
-    if (neueste.length > zeig.length) h += '<div class="reihe" style="margin-top:10px"><button type="button" class="ek-chip" id="es-mehr">Ältere zeigen</button></div>';
-    $("es-verlauf").innerHTML = h || '<p class="zeile">Hier erscheinen deine Einsätze.</p>';
-  }
-  function zeichneEinsatz() { esMerge(); const s = esStand(); esPanel(s); esRest(s); esSyncInfo(); zeichneAuto(); }
-  function esAendern(fn) { const s = esStand(), x = s.liste.find(y => y.id === esOffen); if (!x) return null; fn(x, s); esSpeichern(s); esSenden("setzen", x); return s; }
-  $("es-plus").addEventListener("click", () => {
-    const s = esStand(), letzt = s.liste[s.liste.length - 1];
-    if (letzt && Date.now() - letzt.z < 2000 && letzt.id === esOffen) return; // versehentlicher Doppeltipp
-    const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), z: Date.now(), t: [] };
-    s.liste.push(e); esSpeichern(s); esSenden("setzen", e);
-    esOffen = e.id; zeichneEinsatz();
-    if (navigator.vibrate) navigator.vibrate(15);
-  });
-  $("es-panel").addEventListener("click", ev => {
-    const c = ev.target.closest(".es-chip"), akt = ev.target.closest("[data-akt]");
-    if (c && c.dataset.neu) {
-      const n = (prompt("Neues Thema") || "").replace(/\s+/g, " ").trim().slice(0, 30);
-      if (!n) return;
-      esAendern((x, s) => { let name = esChips(s).find(t => t.toLowerCase() === n.toLowerCase()); if (!name) { s.eigene.push(n); name = n; } if (!x.t.includes(name)) x.t.push(name); });
-      zeichneEinsatz(); return;
-    }
-    if (c) {
-      if (esLang) { esLang = false; return; }
-      const t = c.dataset.t, s = esAendern(x => { x.t = x.t.includes(t) ? x.t.filter(y => y !== t) : x.t.concat(t); });
-      if (s) { c.setAttribute("aria-pressed", String(s.liste.find(y => y.id === esOffen).t.includes(t))); esRest(s); }
-      return;
-    }
-    if (akt && akt.dataset.akt === "fertig") { esOffen = null; zeichneEinsatz(); return; }
-    if (akt && akt.dataset.akt === "loeschen") {
-      const s = esStand(), x = s.liste.find(y => y.id === esOffen); if (!x) return;
-      const kopie = { id: x.id, z: x.z, t: x.t.slice() };
-      s.liste = s.liste.filter(y => y.id !== x.id); s.weg.push(x.id); esSpeichern(s); esSenden("loeschen", x);
-      esOffen = null; zeichneEinsatz();
-      toast("Einsatz von " + esUhr(kopie.z) + " gelöscht", () => { const s2 = esStand(); s2.weg = s2.weg.filter(i => i !== kopie.id); s2.liste.push(kopie); esSpeichern(s2); esSenden("setzen", kopie); esOffen = kopie.id; zeichneEinsatz(); });
-    }
-  });
-  $("es-panel").addEventListener("change", ev => {
-    if (ev.target.id !== "es-zeit" || !/^\d{1,2}:\d{2}/.test(ev.target.value)) return;
-    const [h, m] = ev.target.value.split(":").map(Number);
-    const s = esAendern(x => { const d = new Date(x.z); d.setHours(h, m, 0, 0); x.z = d.getTime(); });
-    if (s) esRest(s);
-  });
-  // Eigene Themen: lange drücken entfernt sie aus der Auswahl (bisherige Einsätze behalten das Thema)
-  $("es-panel").addEventListener("pointerdown", ev => {
-    const c = ev.target.closest(".es-chip[data-eigen]"); esLang = false; clearTimeout(esDruckUhr);
-    if (!c) return;
-    esDruckUhr = setTimeout(() => {
-      esLang = true; const t = c.dataset.t;
-      if (confirm("„" + t + "“ aus der Auswahl entfernen? Bisherige Einsätze behalten das Thema.")) { const s = esStand(); s.eigene = s.eigene.filter(y => y !== t); esSpeichern(s); zeichneEinsatz(); }
-    }, 650);
-  });
-  ["pointerup", "pointercancel", "pointermove"].forEach(n => $("es-panel").addEventListener(n, ev => { if (n !== "pointermove" || Math.abs(ev.movementX) + Math.abs(ev.movementY) > 6) clearTimeout(esDruckUhr); }));
-  $("es-wahl").addEventListener("click", ev => { const b = ev.target.closest("[data-z]"); if (!b) return; esZeitraum = b.dataset.z; esRest(esStand()); });
-  $("es-verlauf").addEventListener("click", ev => {
-    if (ev.target.id === "es-mehr") { esMehr += 40; esRest(esStand()); return; }
-    const z = ev.target.closest(".es-zeile"); if (!z) return;
-    esOffen = esOffen === z.dataset.id ? null : z.dataset.id; zeichneEinsatz();
-    if (esOffen) window.scrollTo({ top: 0, behavior: "smooth" });
+  window.addEventListener("storage", e => { if ((e.key === "mp-einkauf-zeilen" || e.key === ESSEN) && !$("v-einkauf").hidden) zeichneEinkauf(); });
+  $("ek-mp-liste").addEventListener("click", e => {
+    const b = e.target.closest(".haken"), z = b && b.closest(".eintrag.mp"); if (!z) return;
+    const st = lies(ESSEN); if (!st || typeof st !== "object") return;
+    st.checked = st.checked && typeof st.checked === "object" ? st.checked : {};
+    if (st.checked[z.dataset.k]) delete st.checked[z.dataset.k]; else st.checked[z.dataset.k] = true;
+    lsSet(ESSEN, JSON.stringify(st)); zeichneEinkauf();
   });
 
   // ---------- Auto im Dienst (seit 30.11.2026, Gregors Wunsch) ----------
   // Morgens einmal die Nummer des Autos eintippen: auf Heute, sobald der Outlook-Kalender heute einen "RK-Dienst" hat (ab 3 Stunden
-  // vorher), sonst jederzeit im Reiter Einsätze. Die Nummer steht dann oben auf Heute bis Dienstende laut Kalender (ohne Termin bis
+  // vorher; den Reiter Einsätze gibt es seit 09.12.2026 nicht mehr). Die Nummer steht dann oben auf Heute bis Dienstende laut Kalender (ohne Termin bis
   // Mitternacht) und, wenn Mitteilungen erlaubt sind, als Zahl am App-Symbol (das iPhone verlangt die Erlaubnis dafür).
   // Nach Dienstende verschwindet sie, die Zahl am Symbol beim nächsten Öffnen der App.
   const AUTO = "wv-auto";
+  const tagNr = z => { const d = new Date(z); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  const uhrKurz = z => new Date(z).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" });
   let autoBearbeiten = false, autoUhr = 0;
   function dienstHeute() {
     const kal = privat && privat.kalender; if (!kal || !Array.isArray(kal.termine)) return null;
     // RK-Dienste und Ausbildungs- bzw. Praktikumstage (Termin „Ausbildung Rettungssanitäter (RK)“), seit 30.11.2026
-    const heute = esTag(Date.now()), d = kal.termine.find(x => /^RK-Dienst|Rettungssanit/i.test(String(x.t || "").trim()) && esTag(+kalDatum(x.s)) === heute);
+    const heute = tagNr(Date.now()), d = kal.termine.find(x => /^RK-Dienst|Rettungssanit/i.test(String(x.t || "").trim()) && tagNr(+kalDatum(x.s)) === heute);
     if (!d) return null;
     const nacht = new Date(); nacht.setHours(23, 59, 0, 0);
     return { s: +kalDatum(d.s), e: d.g ? nacht.getTime() : +kalDatum(d.e), g: !!d.g };
@@ -2078,24 +1918,23 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       const reg = await navigator.serviceWorker.getRegistration(); if (!reg) return;
       if (reg.getNotifications) (await reg.getNotifications({ tag: AUTO })).forEach(x => x.close());
       if (!a) return;
-      await reg.showNotification("Auto " + a.n, { body: a.ende ? "Im Dienst bis " + esUhr(a.ende) : "Heute im Dienst", tag: AUTO, icon: "icon-192.png", data: { url: "./#heute" } });
+      await reg.showNotification("Auto " + a.n, { body: a.ende ? "Im Dienst bis " + uhrKurz(a.ende) : "Heute im Dienst", tag: AUTO, icon: "icon-192.png", data: { url: "./#heute" } });
     } catch (e) {}
   }
   function autoHtml(a, d, ort) {
     if (a && !autoBearbeiten) return '<button type="button" class="auto-an" data-auto="aendern" aria-label="Auto ' + esc(a.n) + ', antippen zum Ändern"><span>Auto</span><b>' + esc(a.n) + "</b>" +
-      (a.ende ? "<em>bis " + esUhr(a.ende) + "</em>" : "") + "</button>";
+      (a.ende ? "<em>bis " + uhrKurz(a.ende) + "</em>" : "") + "</button>";
     return '<form class="auto-form" data-auto="form"><label for="' + ort + '-n">Auto ' + (d ? "heute" : "im Dienst") + '</label><input id="' + ort + '-n" type="text" inputmode="numeric" maxlength="10" autocomplete="off" enterkeyhint="done" placeholder="Nummer" value="' +
       esc(a ? a.n : "") + '"><button class="knopf kompakt" type="submit">Speichern</button>' + (a ? '<button class="knopf kompakt leise" type="button" data-auto="weg">Kein Auto</button>' : "") + "</form>";
   }
   function zeichneAuto() {
     const a = autoStand(), d = dienstHeute(), jetzt = Date.now(), tippt = el => document.activeElement && document.activeElement.tagName === "INPUT" && el.contains(document.activeElement);
-    const h = $("auto"), es = $("es-auto");
+    const h = $("auto");
     if (h && !tippt(h)) {
       // Auf Heute: mit Nummer immer, ohne Nummer nur an Diensttagen ab 3 Stunden vor Beginn bis Dienstende
       const zeigen = !!(a || (d && jetzt > d.s - 3 * 3600000 && jetzt < d.e));
       h.hidden = !zeigen; h.innerHTML = zeigen ? autoHtml(a, d, "auto") : "";
     }
-    if (es && !tippt(es)) es.innerHTML = autoHtml(a, d, "es-auto");
     autoBadge(a ? a.n : null);
     if (!a) autoMitteilung(null); // nach Dienstende die Mitteilung wieder wegräumen
     clearTimeout(autoUhr); if (a) autoUhr = setTimeout(zeichneAuto, Math.max(1000, Math.min(a.bis - jetzt + 1000, 3600000)));
@@ -2177,7 +2016,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     await entsperren();
     zeichneZeitung(); zeichneZeitungKarte(); kalSenden(); sendeHaken();
     if (!datei) zeichneEinkauf();
-    if (!datei) { esMerge(); if (!$("v-einsatz").hidden) zeichneEinsatz(); zeichneAuto(); }
+    if (!datei) zeichneAuto();
     if (lesen.an && lesen.liste[lesen.pos]) markiereArtikel(lesen.liste[lesen.pos].id); // nach dem Neuzeichnen die laufende Meldung wieder markieren
     if (!datei) wiederherstellen(); // pausierte Wiedergabe von vorher (seit 24.11.2026 abends)
     if (!datei) abgleichPruefen();
@@ -3136,15 +2975,15 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       if (neu.ausgabe !== zeitung.ausgabe || kern(neu) !== kern(zeitung)) { if (!lesen.an) await ladeZeitung(); else zeitungNeu = true; return; }
       if (JSON.stringify(neu.privat) === JSON.stringify(zeitung.privat)) return;
       zeitung.privat = neu.privat; zeitung.abgeglichen = neu.abgeglichen; geladenUm = Date.now();
-      if (await entsperren()) { if (!$("v-heute").hidden) zeichneHeute(); if (!$("v-einkauf").hidden) zeichneEinkauf(); if (!$("v-einsatz").hidden) zeichneEinsatz(); }
+      if (await entsperren()) { if (!$("v-heute").hidden) zeichneHeute(); if (!$("v-einkauf").hidden) zeichneEinkauf(); }
     } catch (e) {} finally { frischLaeuft = false; }
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - frischUm > 60000 && Date.now() - geladenUm <= 15 * 60000) frischHeute(); });
   setInterval(() => { if (!$("v-heute").hidden || !$("v-zeitung").hidden || !$("v-einkauf").hidden) frischHeute(); }, 120000);
   zeige();
   ladeZeitung();
-  // Lernen und Essen im Hintergrund vorladen, damit die Zahlen auf der Startseite frisch sind und der Wechsel sofort geht
-  const vorladen = () => { rahmenLaden("lernen"); setTimeout(() => rahmenLaden("essen"), 400); };
+  // Meal Prep im Hintergrund vorladen, damit die Zutaten im Reiter Einkauf frisch gerechnet sind; die Lernkartei lädt seit 09.12.2026 erst beim Öffnen
+  const vorladen = () => rahmenLaden("essen");
   if ("requestIdleCallback" in window) requestIdleCallback(vorladen, { timeout: 1500 }); else setTimeout(vorladen, 800);
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
