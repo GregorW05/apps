@@ -51,7 +51,14 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .ansicht { max-width: 640px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: calc(20px + env(safe-area-inset-top, 0px)) calc(var(--leiste) + 28px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 16px; }
+  padding-block: calc(20px + env(safe-area-inset-top, 0px)) 28px; display: grid; gap: 16px; }
+/* Seit 16.12.2026 spät (Gregor: nach dem Scrollen brauchte der Reiterwechsel zwei Tipps): Die Seite selbst scrollt nicht mehr, die Ansichten
+   scrollen in .rolle, die genau über der Leiste endet. Vorher scrollte das ganze Dokument; tippte Gregor während des Nachschwingens auf die
+   Leiste, nahm iOS den Tipp nur zum Anhalten (kein click) und traf die fest stehende Leiste oft gar nicht (Trefferprüfung mit veralteter
+   Scrollposition), deshalb half auch das Umschalten bei touchend vom 09.12. nicht. Jetzt liegt die Leiste außerhalb des scrollenden
+   Bereichs, ein Tipp auf sie unterbricht kein Scrollen und kommt sofort an. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.rolle { position: fixed; left: 0; right: 0; top: 0; bottom: calc(var(--leiste) + env(safe-area-inset-bottom, 0px)); overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
 .rahmen { position: fixed; left: 0; right: 0; top: env(safe-area-inset-top, 0px); bottom: calc(var(--leiste) + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
 .rahmen iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
 .rahmen-kopf { flex: none; display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -433,7 +440,7 @@ html.laptop #v-einkauf { max-width: 700px; }
 .mini .mini-tempo button { min-height: 40px; border-radius: 8px; background: rgba(255, 255, 255, .09); color: #fff; font: inherit; font-size: .85rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mini .mini-tempo button[aria-checked="true"] { background: #fff; color: var(--navy); }
 .mini-hinweis { margin: 0 0 8px; font-size: .85rem; color: #9FC3DA; }
-html.mit-mini .ansicht { padding-bottom: calc(var(--leiste) + 150px + env(safe-area-inset-bottom, 0px)); }
+html.mit-mini .ansicht { padding-bottom: 150px; }
 html.laptop .mini { bottom: 14px; }
 .zt .fussleiste { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
 .anhoeren { justify-self: start; min-height: 36px; margin: -2px 0 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--hl); font: inherit; font-size: .88rem; font-weight: 600; padding: 0 12px; cursor: pointer; }
@@ -521,7 +528,7 @@ textarea { min-height: 96px; font-size: .85rem; font-family: ui-monospace, Menlo
 .fuss { color: var(--muted); font-size: .85rem; margin: 0; }
 
 /* Leiste unten */
-nav.leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--line);
+nav.leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--line); touch-action: none;
   padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 nav.leiste div { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--leiste); }
 nav.leiste a { display: grid; justify-items: center; align-content: center; gap: 2px; text-decoration: none; color: var(--muted); font-size: .72rem; font-weight: 600; letter-spacing: .02em; min-height: 44px; position: relative; }
@@ -532,7 +539,8 @@ nav.leiste a[data-v="heute"] { --akzent: var(--heute); } nav.leiste a[data-v="ze
 nav.leiste a[data-v="einkauf"] { --akzent: var(--einkauf); } nav.leiste a[data-v="lernen"] { --akzent: var(--lernen); }
 /* Laptop-Ansicht (seit 15.11.2026): automatisch ab 1000 px Breite, erzwingbar mit ?ansicht=laptop oder ?ansicht=handy.
    Leiste oben, Startseite zweispaltig, Zeitung als breitere Lesespalte */
-html.laptop .ansicht { max-width: 1180px; padding-block: calc(var(--leiste) + 28px) 48px; }
+html.laptop .ansicht { max-width: 1180px; padding-block: 28px 48px; }
+html.laptop .rolle { top: var(--leiste); bottom: 0; }
 html.laptop #v-heute { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-areas: "kopf kopf" "kalender post" "kalender todos" "spiel todos" "spiel einst" "fuss fuss"; align-items: start; column-gap: 24px; }
 html.laptop #v-heute > .karte.post { grid-area: post; }
 html.laptop #v-heute > header { grid-area: kopf; }
@@ -565,7 +573,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
 </style>
 </head>
 <body>
-
+<div class="rolle" id="rolle">
 <main id="v-heute" class="ansicht" aria-labelledby="h-heute">
   <header>
     <p class="eyebrow" id="gruss">Wieser Ventures</p>
@@ -673,6 +681,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     <div class="liste" id="ek-mp-liste"></div>
   </section>
 </main>
+</div>
 <div class="leser" id="leser" role="dialog" aria-modal="true" aria-labelledby="leser-betreff" hidden>
   <div class="leser-kopf"><b id="leser-titel">Mail</b><button type="button" class="leser-zu" id="leser-zu" aria-label="Schließen">×</button></div>
   <div class="leser-text" id="leser-text"><h2 id="leser-betreff"></h2><p class="leser-meta" id="leser-meta"></p><p class="leser-body" id="leser-body"></p></div>
@@ -707,6 +716,8 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
+  // Scrollbereich der Ansichten (seit 16.12.2026 spät, vorher scrollte das Fenster)
+  const rolle = $("rolle");
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const lies = k => { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : null; } catch (e) { return null; } };
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -726,7 +737,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   const sitz = { get: k => { try { return JSON.parse(sessionStorage.getItem(k) || "null"); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   const offenMerk = () => sitz.get("wv-offen") || {};
   document.addEventListener("toggle", e => { const d = e.target; if (!d || !d.dataset || !d.dataset.merk) return; const o = offenMerk(); if (d.open) o[d.dataset.merk] = 1; else delete o[d.dataset.merk]; sitz.set("wv-offen", o); }, true);
-  const merkePosition = () => { const v = location.hash.slice(1) || "heute"; if (v === "heute") sitz.set("wv-pos", { v, y: window.scrollY }); };
+  const merkePosition = () => { const v = location.hash.slice(1) || "heute"; if (v === "heute") sitz.set("wv-pos", { v, y: rolle.scrollTop }); };
   document.addEventListener("visibilitychange", () => { if (document.hidden) merkePosition(); });
   window.addEventListener("pagehide", merkePosition);
   let posWieder = false;
@@ -735,6 +746,49 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   let zeitung = null, privat = null, geladenUm = 0, zeitungIstHeute = true;
   // ntfy.sh: Bitten an den Server (Thema der Haken) und seit 16.12.2026 schnelle Antworten zurück (eigenes Thema, siehe Block "Schnelle Mails")
   const NTFY = "https://ntfy.sh";
+  // Haushalt mit ntfy.sh (seit 16.12.2026 spät, Gregor: "Jetzt prüfen" meldete "Keine Verbindung, bitte gleich noch einmal"). ntfy.sh erlaubt je
+  // IP-Adresse etwa 60 Anfragen am Stück, danach eine je 5 Sekunden, sonst Antwort 429. Die App fragte nach jeder Bitte 75 s lang alle 2 s
+  // ab (Öffnen, Zurückkommen, Ziehen, Jetzt prüfen), nach ein paar Mal Aktualisieren war das Kontingent leer und die Bitte selbst scheiterte.
+  // Jetzt zählt die App ihre Anfragen (wv-ntfy-log, 5 Minuten), Abfragen nur, solange es weniger als 20 je Minute und 60 je 5 Minuten sind,
+  // nach einem 429 ruhen Abfragen und automatische Bitten 90 s (wv-ntfy-pause). Bitten des Nutzers gehen immer raus und werden einmal
+  // wiederholt (Netzfehler nach 1,5 s, 429 nach 6 s); die Meldung "kam nicht an" erscheint nur, wenn auch die Wiederholung scheitert.
+  const NTFY_LOG = "wv-ntfy-log", NTFY_PAUSE = "wv-ntfy-pause";
+  const ntfyGezaehlt = () => { const j = Date.now(), l = lies(NTFY_LOG); return (Array.isArray(l) ? l : []).filter(t => j - t < 300000 && t <= j); };
+  function ntfyMerken() { const l = ntfyGezaehlt(); l.push(Date.now()); lsSet(NTFY_LOG, JSON.stringify(l.slice(-150))); }
+  function ntfyFrei() {
+    const j = Date.now(), p = Number(lsGet(NTFY_PAUSE) || 0);
+    if (j < p && p - j <= 90000) return false;
+    const l = ntfyGezaehlt();
+    return l.filter(t => j - t < 60000).length < 20 && l.length < 60;
+  }
+  const ntfyGebremst = () => lsSet(NTFY_PAUSE, String(Date.now() + 90000));
+  // Eine Bitte verschlüsselt an den Server schicken. o.wieder(grund) meldet die Wiederholung, o.eilig: kein Warten nach 429 (die Seite lädt
+  // gleich neu). Ergebnis { ok, grund: "netz" | "voll" | "fehler" }.
+  async function ntfyBitte(obj, k, o) {
+    o = o || {};
+    const { thema } = await schluesselTeile(k), body = JSON.stringify(await verschluessle(obj, k));
+    let grund = "netz";
+    for (let v = 0; v < 2; v++) {
+      if (v) {
+        if (grund === "voll" && o.eilig) break;
+        if (o.wieder) o.wieder(grund);
+        await new Promise(r => setTimeout(r, grund === "voll" ? 6000 : o.eilig ? 800 : 1500));
+      }
+      const ab = window.AbortController ? new AbortController() : null, uhr = ab && setTimeout(() => ab.abort(), 12000);
+      try {
+        ntfyMerken();
+        const r = await fetch(NTFY + "/" + thema, Object.assign({ method: "POST", body }, o.eilig ? { keepalive: true } : {}, ab ? { signal: ab.signal } : {}));
+        if (r.ok) return { ok: true };
+        grund = r.status === 429 ? "voll" : "fehler";
+        if (r.status === 429) ntfyGebremst();
+        else if (r.status < 500) break;
+      } catch (e) { grund = "netz"; }
+      finally { if (uhr) clearTimeout(uhr); }
+    }
+    return { ok: false, grund };
+  }
+  const bitteFehlText = g => g === "voll" ? "ntfy.sh nimmt gerade keine Anfragen an (zu viele in kurzer Zeit). Bitte in einer Minute noch einmal."
+    : g === "netz" ? "Keine Verbindung zum Server. Bitte gleich noch einmal." : "ntfy.sh meldet einen Fehler. Bitte später noch einmal.";
 
   // ---------- Schlüssel über die Adresse (?k=), seit 15.11.2026 ----------
   // Am iPhone hat jede Homescreen-App ihren eigenen Speicher. Steht der Schlüssel in der Adresse, nimmt "Zum Home-Bildschirm"
@@ -769,27 +823,39 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     document.querySelectorAll("nav.leiste a").forEach(a => { if (a.dataset.v === reiter) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (v === "lernen" || v === "essen") rahmenLaden(v);
     if (v === "heute") zeichneHeute();
-    if (v === "heute") window.scrollTo(0, 0);
-    if (v === "einkauf") { zeichneEinkauf(); window.scrollTo(0, 0); }
-    if (v === "zeitung") window.scrollTo(0, zeitung ? leseStand(zeitung.ausgabe).y || 0 : 0);
+    if (v === "heute") rolle.scrollTop = 0;
+    if (v === "einkauf") { zeichneEinkauf(); rolle.scrollTop = 0; }
+    if (v === "zeitung") rolle.scrollTop = zeitung ? leseStand(zeitung.ausgabe).y || 0 : 0;
     document.title = v === "heute" ? "Wieser Ventures" : "Wieser Ventures · " + ({ lernen: "Lernkartei", essen: "Meal Prep" }[v] || v.charAt(0).toUpperCase() + v.slice(1));
   }
   window.addEventListener("hashchange", zeige);
-  // Reiter auch mitten im Schwung-Scrollen wechseln (seit 09.12.2026): iOS nutzt den ersten Tipp dann nur zum Anhalten und
-  // schickt kein click. touchstart und touchend kommen trotzdem an, also selbst beim Loslassen umschalten.
+  // Reiter mit einem Tipp wechseln, auch mitten im Schwung-Scrollen (seit 09.12.2026, seit 16.12.2026 spät robuster): Umschalten schon beim
+  // Loslassen (touchend), entschieden nach der Fingerposition über der Leiste statt nach dem getroffenen Element. Ein Wischen (mehr als 14 px)
+  // schaltet nicht, ein Tipp auf den Player, den Mail-Leser, die Kurzmeldung oder die Fläche hinter dem offenen Player auch nicht.
   (function () {
+    const nav = document.querySelector("nav.leiste"), UEBER = ".mini, .mini-hinter, .leser, .toast, .ptr, iframe, input, textarea, select";
     let start = null;
-    document.querySelectorAll("nav.leiste a").forEach(a => {
-      a.addEventListener("touchstart", e => { const t = e.touches[0]; start = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY, a } : null; }, { passive: true });
-      a.addEventListener("touchend", e => {
-        const t = e.changedTouches[0], s = start; start = null;
-        if (!s || s.a !== a || !t || Math.abs(t.clientX - s.x) > 14 || Math.abs(t.clientY - s.y) > 14) return;
-        e.preventDefault(); // sonst käme danach noch ein click
-        const ziel = a.getAttribute("href");
-        if (location.hash !== ziel) location.hash = ziel;
-      }, { passive: false });
-      a.addEventListener("touchcancel", () => { start = null; }, { passive: true });
-    });
+    const reiterBei = (x, y) => {
+      const r = nav.getBoundingClientRect();
+      if (!r.height || y < r.top - 2 || y > r.bottom + 2) return null;
+      return Array.from(nav.querySelectorAll("a")).find(a => { const q = a.getBoundingClientRect(); return x >= q.left && x < q.right; }) || null;
+    };
+    document.addEventListener("touchstart", e => {
+      start = null;
+      const t = e.touches[0], el = e.target;
+      if (e.touches.length !== 1 || !t) return;
+      if (el && el.closest && el.closest(UEBER) && !el.closest("nav.leiste")) return;
+      const a = reiterBei(t.clientX, t.clientY);
+      if (a) start = { x: t.clientX, y: t.clientY, a };
+    }, { passive: true, capture: true });
+    document.addEventListener("touchend", e => {
+      const s = start, t = e.changedTouches[0]; start = null;
+      if (!s || !t || Math.abs(t.clientX - s.x) > 14 || Math.abs(t.clientY - s.y) > 14 || reiterBei(t.clientX, t.clientY) !== s.a) return;
+      if (e.cancelable) e.preventDefault(); // sonst käme danach noch ein click (schadet nicht, der Reiter ist dann schon offen)
+      const ziel = s.a.getAttribute("href");
+      if (location.hash !== ziel) location.hash = ziel;
+    }, { passive: false, capture: true });
+    document.addEventListener("touchcancel", () => { start = null; }, { passive: true, capture: true });
   })();
   if (offenMerk().einst) $("einst").open = true;
 
@@ -1505,11 +1571,11 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (document.hidden || nachtPause() || !privat || !privat.post || !zeitungIstHeute) return;
     const wv = (privat.post.konten || []).filter(x => x.quelle === "Outlook").map(kontoStatus)[0];
     if (!wv || wv.art === "an" || wv.wort === "nicht verbunden") return;
-    if (Date.now() - Number(lsGet("wv-selbst") || 0) < 10 * 60000) return;
+    if (Date.now() - Number(lsGet("wv-selbst") || 0) < 10 * 60000 || !ntfyFrei()) return;
     lsSet("wv-selbst", String(Date.now()));
     const key = lsGet(KEY);
     if (!key || !window.crypto || !crypto.subtle) return;
-    try { const ts = Date.now(), { thema } = await schluesselTeile(key); await fetch(NTFY + "/" + thema, { method: "POST", body: JSON.stringify(await verschluessle({ a: "abgleich", ts }, key)) }); sitz.set(SPIEGEL_AUTO, ts); schnellStart(); } catch (e) {}
+    try { const ts = Date.now(); if ((await ntfyBitte({ a: "abgleich", ts }, key)).ok) { sitz.set(SPIEGEL_AUTO, ts); schnellStart(); } } catch (e) {}
     setTimeout(() => frischHeute(), 90000);
   }
   setInterval(() => { if (document.hidden || !privat) return; zeichneKonten(privat.post && privat.post.konten); selbstKorrektur(); }, 60000);
@@ -1761,12 +1827,13 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (!k || !window.crypto || !crypto.subtle) return;
     if (nachtruhe()) { $("k-post-stand").textContent = "Nachtruhe am Server, der nächste Check läuft um 7 Uhr."; return; }
     fsMax = 0; sitz.set(POSTANFRAGE, Date.now()); spiegelMarke(); postStatus();
-    try {
-      const { thema } = await schluesselTeile(k), body = JSON.stringify(await verschluessle({ a: "post", ts: Date.now() }, k));
-      const r = await fetch(NTFY + "/" + thema, { method: "POST", body });
-      if (!r.ok) throw new Error(String(r.status));
-      schnellStart();
-    } catch (e) { sitz.set(POSTANFRAGE, null); sitz.set(SPIEGEL, null); postStatus(); $("k-post-stand").textContent = "Keine Verbindung, bitte gleich noch einmal."; }
+    // Seit 16.12.2026 spät: einmal wiederholen, Meldung nur, wenn die Bitte wirklich nicht ankam (siehe ntfyBitte)
+    let erg;
+    try { erg = await ntfyBitte({ a: "post", ts: Date.now() }, k, { wieder: g => { $("k-post-stand").textContent = g === "voll" ? "ntfy.sh bremst kurz, die Bitte geht gleich noch einmal raus …" : "Verbindung hakt, die Bitte geht gleich noch einmal raus …"; } }); }
+    catch (e) { erg = { ok: false, grund: "fehler" }; }
+    if (erg.ok) { schnellStart(); return; }
+    sitz.set(POSTANFRAGE, null); sitz.set(SPIEGEL, null); postStatus();
+    $("k-post-stand").textContent = "Die Bitte kam nicht an. " + bitteFehlText(erg.grund);
   };
 
   // ---------- Haken an OneNote (seit 15.11.2026): verschlüsselt über ntfy.sh an ein geheimes Thema, todo-sync.ps1 auf dem Server setzt sie jede Minute ----------
@@ -1825,8 +1892,10 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
         if (!offen.length) break;
         // Seit 24.11. abends mit Zeitlimit: ein hängender Versand (iOS im Hintergrund) blockierte sonst alle weiteren
         const ab = window.AbortController ? new AbortController() : null, uhr = ab && setTimeout(() => ab.abort(), 15000);
+        ntfyMerken();
         const r = await fetch(NTFY + "/" + thema, Object.assign({ method: "POST", body: JSON.stringify(await verschluessle(offen[0], k)) }, ab ? { signal: ab.signal } : {}));
         if (uhr) clearTimeout(uhr);
+        if (r.status === 429) ntfyGebremst();
         if (!r.ok) break;
         lsSet(SCHLANGE, JSON.stringify((lies(SCHLANGE) || []).filter(x => !(x.h === offen[0].h && x.ts === offen[0].ts))));
         // Seit 16.12.2026 gemerkt, bis der Server den Empfang quittiert (ntfy.sh hält Nachrichten nur etwa 12 Stunden)
@@ -2109,11 +2178,22 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (!k || !window.crypto || !crypto.subtle) return;
     sitz.set(ABGLEICH, Date.now());
     try {
-      await sendeHaken();
-      const { thema } = await schluesselTeile(k), body = JSON.stringify(await verschluessle({ a: "abgleich", ts: Date.now() }, k));
-      await Promise.race([fetch(NTFY + "/" + thema, { method: "POST", body, keepalive: true }), new Promise(r => setTimeout(r, 2500))]);
-    } catch (e) { /* offline: die App zeigt dann den letzten Stand */ }
+      await Promise.race([sendeHaken(), new Promise(r => setTimeout(r, 2500))]);
+      // Seit 16.12.2026 spät mit einer Wiederholung bei Netzfehler; kam die Bitte sicher nicht an, sagt die App das nach dem Neuladen,
+      // statt minutenlang "Abgleich läuft" zu zeigen
+      const erg = await Promise.race([ntfyBitte({ a: "abgleich", ts: Date.now() }, k, { eilig: true }), new Promise(r => setTimeout(() => r({ ok: null }), 3500))]);
+      if (erg.ok === false) abgleichGescheitert(erg.grund);
+    } catch (e) { abgleichGescheitert("netz"); }
   }
+  function abgleichGescheitert(grund) {
+    [ABGLEICH, ABGL, POSTANFRAGE, SPIEGEL].forEach(x => sitz.set(x, null));
+    sitz.set("wv-abgleich-fehler", { grund, ts: Date.now() });
+  }
+  // Nach dem Neuladen: gescheiterte Bitte vom Ziehen ehrlich melden (höchstens 2 Minuten alt)
+  (function () {
+    const f = sitz.get("wv-abgleich-fehler"); sitz.set("wv-abgleich-fehler", null);
+    if (f && Date.now() - f.ts < 120000) setTimeout(() => { abgleichText("Aktualisieren kam nicht beim Server an. " + bitteFehlText(f.grund)); toast("Aktualisieren kam nicht beim Server an."); }, 600);
+  })();
   function abgleichPruefen() {
     const seit = sitz.get(ABGLEICH);
     clearTimeout(abgleichUhr); abgleichUhr = null;
@@ -2149,11 +2229,12 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   // schickt die frischen App-Daten (heute.json, persönlicher Teil verschlüsselt) als Anhang an ein eigenes ntfy-Thema (antwort, aus dem
   // Schlüssel abgeleitet). Die App holt sie dort ab, statt auf GitHub Pages (25 bis 35 s je Push) zu warten. Übernommen wird nur der
   // persönliche Teil, wenn er sich mit dem Schlüssel prüfen lässt (HMAC) und seine innere Zeit (privat.abgeglichen) neuer ist als der eigene
-  // Stand; Zeitung und Ton kommen weiter von GitHub Pages, das auch der Rückfall bleibt. Nach einer Bitte alle 2 Sekunden (höchstens 75 s),
-  // sonst alle 30 Sekunden, solange die App offen ist. Beim Öffnen und Zurückkommen bittet die App selbst um einen frischen Posteingang
+  // Stand; Zeitung und Ton kommen weiter von GitHub Pages, das auch der Rückfall bleibt. Nach einer Bitte erst nach 4 s, dann alle 3 s,
+  // höchstens 20 Abfragen (vorher alle 2 s für 75 s), sonst jede Minute, solange die App offen ist; alles nur, solange ntfyFrei() es
+  // erlaubt. Bei 429 hört die App auf zu fragen und wartet still auf GitHub Pages (Abruf alle 15 s in postStatus, frischHeute). Beim Öffnen und Zurückkommen bittet die App selbst um einen frischen Posteingang
   // ({a:"spiegel"}, ohne Claude-Check, höchstens alle 2 Minuten und nur, wenn der letzte Stand älter als 45 Sekunden ist).
   const SPIEGEL = "wv-spiegel-anfrage", SPIEGEL_AUTO = "wv-spiegel-auto";
-  let antwortLetzt = "", antwortLaeuft = false, schnellUhr = null, schnellBis = 0;
+  let antwortLetzt = "", antwortLaeuft = false, schnellUhr = null, schnellBis = 0, schnellRest = 0;
   // Serverzeit ohne Zone, mit der Zone des Exports gelesen (wie kontoStatus)
   const serverZeit = z => z ? Date.parse(String(z) + String((zeitung && zeitung.abgeglichen) || "").slice(19)) || 0 : 0;
   const spiegelZeit = () => { const o = privat && privat.post && privat.post.outlook; return o ? serverZeit(o.zeit) : 0; };
@@ -2166,19 +2247,23 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   };
   async function antwortHolen() {
     const k = lsGet(KEY);
-    if (antwortLaeuft || !k || !zeitung || !zeitungIstHeute || !window.crypto || !crypto.subtle || $("z-archiv").selectedIndex > 0) return false;
+    if (antwortLaeuft || !k || !zeitung || !zeitungIstHeute || !window.crypto || !crypto.subtle || $("z-archiv").selectedIndex > 0 || !ntfyFrei()) return false;
     antwortLaeuft = true;
     try {
       const { antwort } = await schluesselTeile(k);
       const seit = antwortLetzt || String(Math.floor((Date.parse(zeitung.abgeglichen) || Date.now()) / 1000) - 5);
+      ntfyMerken();
       const r = await fetch(NTFY + "/" + antwort + "/json?poll=1&since=" + encodeURIComponent(seit), { cache: "no-store" });
+      if (r.status === 429) { ntfyGebremst(); schnellBis = 0; return false; }
       if (!r.ok) return false;
       const ms = (await r.text()).split("\n").map(z => { try { return JSON.parse(z); } catch (e) { return null; } }).filter(x => x && x.event === "message");
       if (!ms.length) return false;
       antwortLetzt = ms[ms.length - 1].id;
       const m = ms.filter(x => x.attachment && x.attachment.url).pop();
       if (!m) return false;
+      ntfyMerken();
       const a = await fetch(m.attachment.url, { cache: "no-store" });
+      if (a.status === 429) { ntfyGebremst(); schnellBis = 0; return false; }
       return a.ok ? await schnellUebernehmen(await a.json(), k) : false;
     } catch (e) { return false; } finally { antwortLaeuft = false; }
   }
@@ -2204,28 +2289,38 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     const kalOffen = !!(a && a.ts && !a.nacht && Date.now() - a.ts < 120000 && !(kal && Date.parse(kal.stand) >= a.ts - 10000));
     return !!((sp && !spiegelNach(sp)) || (sitz.get(SPIEGEL_AUTO)) || sitz.get(ABGLEICH) || kalOffen);
   }
-  function schnellStart() { schnellBis = Date.now() + 75000; schnellWarten(); }
-  function schnellWarten() {
+  // Eine laufende Runde (Zurückkommen, Neuladen) bekommt keine neuen 20 Abfragen, nur eine neue Bitte startet eine frische Runde
+  function schnellStart(neu) {
+    const laeuft = schnellBis > Date.now() && schnellRest > 0;
+    if (neu !== false || !laeuft) { schnellRest = 20; schnellBis = Date.now() + 70000; }
     clearTimeout(schnellUhr); schnellUhr = null;
     if (document.hidden || nachtruhe()) return;
-    if (!schnellOffen() || Date.now() > schnellBis) { schnellBis = 0; postStatus(); return; }
-    schnellUhr = setTimeout(async () => { schnellUhr = null; await antwortHolen(); schnellWarten(); }, 2000);
+    schnellUhr = setTimeout(schnellSchritt, neu === false && laeuft ? 3000 : 4000);
+  }
+  async function schnellSchritt() {
+    schnellUhr = null;
+    if (document.hidden || nachtruhe()) return;
+    if (!schnellOffen() || Date.now() > schnellBis || schnellRest <= 0) { schnellBis = 0; postStatus(); return; }
+    if (ntfyFrei()) { schnellRest--; await antwortHolen(); }
+    if (schnellOffen() && schnellBis && Date.now() < schnellBis && schnellRest > 0) schnellUhr = setTimeout(schnellSchritt, 3000);
+    else { schnellBis = 0; postStatus(); }
   }
   // Eine Bitte des Nutzers (Ziehen, Jetzt prüfen) wartet sichtbar auf den Posteingang (Ladebalken in der Karte Post)
   function spiegelMarke() { if (!nachtruhe() && lsGet(KEY)) sitz.set(SPIEGEL, Date.now()); }
   async function spiegelBitten() {
     const k = lsGet(KEY), jetzt = Date.now();
-    if (!k || !privat || !window.crypto || !crypto.subtle || nachtruhe() || navigator.onLine === false || document.hidden) return;
+    if (!k || !privat || !window.crypto || !crypto.subtle || nachtruhe() || navigator.onLine === false || document.hidden || !ntfyFrei()) return;
     if (jetzt - Number(lsGet("wv-spiegel-zuletzt") || 0) < 120000 || jetzt - spiegelZeit() < 45000) return;
     lsSet("wv-spiegel-zuletzt", String(jetzt)); sitz.set(SPIEGEL_AUTO, jetzt);
-    try { const { thema } = await schluesselTeile(k); await fetch(NTFY + "/" + thema, { method: "POST", body: JSON.stringify(await verschluessle({ a: "spiegel", ts: jetzt }, k)) }); }
-    catch (e) { sitz.set(SPIEGEL_AUTO, null); return; }
+    let ok = false;
+    try { ok = (await ntfyBitte({ a: "spiegel", ts: jetzt }, k)).ok; } catch (e) {}
+    if (!ok) { sitz.set(SPIEGEL_AUTO, null); return; }
     schnellStart();
   }
   // Nach dem Laden (auch nach dem Neuladen beim Ziehen zum Aktualisieren): offene Bitte weiter abwarten, sonst selbst um den Posteingang bitten
-  function schnellNachLaden() { if (schnellOffen()) schnellStart(); else spiegelBitten(); }
-  document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (schnellOffen()) schnellStart(); else spiegelBitten(); });
-  setInterval(() => { if (!document.hidden && !schnellUhr && privat && !nachtruhe()) antwortHolen(); }, 30000);
+  function schnellNachLaden() { if (schnellOffen()) schnellStart(false); else spiegelBitten(); }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (schnellOffen()) schnellStart(false); else spiegelBitten(); });
+  setInterval(() => { if (!document.hidden && !schnellUhr && privat && !nachtruhe()) antwortHolen(); }, 60000);
 
   // ---------- Zeitung ----------
   async function ladeZeitung(datei) {
@@ -2252,7 +2347,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (!datei) wiederherstellen(); // pausierte Wiedergabe von vorher (seit 24.11.2026 abends)
     if (!datei) abgleichPruefen();
     if (!datei) schnellNachLaden();
-    if (!posWieder) { posWieder = true; const p = sitz.get("wv-pos"); if (p && p.v === (location.hash.slice(1) || "heute") && p.y > 0) requestAnimationFrame(() => window.scrollTo(0, p.y)); }
+    if (!posWieder) { posWieder = true; const p = sitz.get("wv-pos"); if (p && p.v === (location.hash.slice(1) || "heute") && p.y > 0) requestAnimationFrame(() => { rolle.scrollTop = p.y; }); }
     if (!datei) {
       $("z-archiv").innerHTML = (zeitung.archiv || []).map(a => '<option value="ausgabe-' + a.ausgabe + '.json">Ausgabe ' + a.ausgabe + ", " + esc(a.titel || a.datum.split("-").reverse().join(".")) + "</option>").join("");
     }
@@ -2278,7 +2373,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       art.querySelector(".zuklappen").onclick = () => klappe(art, false, true);
     });
     klappKnopf();
-    if (!$("v-zeitung").hidden) requestAnimationFrame(() => window.scrollTo(0, ls.y || 0));
+    if (!$("v-zeitung").hidden) requestAnimationFrame(() => { rolle.scrollTop = ls.y || 0; });
     $("z-fuss").textContent = z.fuss || "";
     const th = privat && privat.themen;
     if (th && ((th.oben && th.oben.length) || (th.nie && th.nie.length))) {
@@ -2332,16 +2427,16 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     st.offen = st.offen.filter(x => x !== id);
     if (auf) { st.offen.push(id); if (!ohneGelesen && !st.gelesen.includes(id)) { st.gelesen.push(id); art.classList.add("gelesen"); } }
     lsSet("wv-lesestand", JSON.stringify(st));
-    if (!auf && hochScrollen && art.getBoundingClientRect().top < 0) art.scrollIntoView({ block: "start" });
+    if (!auf && hochScrollen && art.getBoundingClientRect().top < rolle.getBoundingClientRect().top) art.scrollIntoView({ block: "start" });
     klappKnopf();
   }
   function klappKnopf() { const zu = document.querySelector("#z-inhalt article.zu"); $("z-klapp").textContent = zu ? "Alle aufklappen" : "Alle zuklappen"; }
   $("z-klapp").onclick = () => { const arts = [...document.querySelectorAll("#z-inhalt article")], auf = arts.some(a => a.classList.contains("zu")); arts.forEach(a => klappe(a, auf, false, true)); };
   let scrollUhr = null;
-  window.addEventListener("scroll", () => {
+  rolle.addEventListener("scroll", () => {
     if ($("v-zeitung").hidden || !zeitung) return;
     clearTimeout(scrollUhr);
-    scrollUhr = setTimeout(() => { const st = leseStand(zeitung.ausgabe); st.y = Math.round(window.scrollY); lsSet("wv-lesestand", JSON.stringify(st)); }, 300);
+    scrollUhr = setTimeout(() => { const st = leseStand(zeitung.ausgabe); st.y = Math.round(rolle.scrollTop); lsSet("wv-lesestand", JSON.stringify(st)); }, 300);
   }, { passive: true });
 
   // ---------- Vorlesen (seit 15.11.2026) ----------
@@ -3140,7 +3235,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     }
     document.addEventListener("touchstart", e => {
       start = null; aktiv = false; weg = 0;
-      if (laeuft || e.touches.length !== 1 || window.scrollY > 0 || !ansichtOk()) return;
+      if (laeuft || e.touches.length !== 1 || rolle.scrollTop > 0 || !ansichtOk()) return;
       if (e.target && e.target.closest && e.target.closest(NICHT)) return;
       start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     }, { passive: true });
@@ -3153,7 +3248,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       if (!aktiv) {
         if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
         // nach oben oder seitlich: normales Scrollen, nichts tun
-        if (dy <= 0 || Math.abs(dx) > dy || window.scrollY > 0) { start = null; return; }
+        if (dy <= 0 || Math.abs(dx) > dy || rolle.scrollTop > 0) { start = null; return; }
         aktiv = true;
       }
       if (e.cancelable) e.preventDefault();
@@ -3162,13 +3257,13 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     };
     let ziehenAn = false;
     function ziehenPruefen() {
-      const soll = window.scrollY <= 0 && ansichtOk();
+      const soll = rolle.scrollTop <= 0 && ansichtOk();
       if (soll === ziehenAn) return;
       ziehenAn = soll;
       if (soll) document.addEventListener("touchmove", ziehen, { passive: false });
       else document.removeEventListener("touchmove", ziehen, { passive: false });
     }
-    window.addEventListener("scroll", ziehenPruefen, { passive: true });
+    rolle.addEventListener("scroll", ziehenPruefen, { passive: true });
     window.addEventListener("hashchange", ziehenPruefen);
     ziehenPruefen();
     function ende() {
