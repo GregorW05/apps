@@ -733,6 +733,8 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   const WT = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
   const ANSICHTEN = ["heute", "zeitung", "lernen", "essen", "einkauf"];
   let zeitung = null, privat = null, geladenUm = 0, zeitungIstHeute = true;
+  // ntfy.sh: Bitten an den Server (Thema der Haken) und seit 16.12.2026 schnelle Antworten zurück (eigenes Thema, siehe Block "Schnelle Mails")
+  const NTFY = "https://ntfy.sh";
 
   // ---------- Schlüssel über die Adresse (?k=), seit 15.11.2026 ----------
   // Am iPhone hat jede Homescreen-App ihren eigenen Speicher. Steht der Schlüssel in der Adresse, nimmt "Zum Home-Bildschirm"
@@ -1043,6 +1045,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     sitz.set(ABGL, { ts: Date.now(), kal: kalSchnapp(), erl: td.filter(x => x.h && hk[x.h]).map(x => x.h), nacht: nachtruhe() });
     sitz.set("wv-kal-neu", null);
     if (!nachtruhe() && lsGet(KEY)) sitz.set(POSTANFRAGE, Date.now());
+    spiegelMarke();
   }
   function kalVergleich(alt, neu) {
     const am = new Map(alt.map(x => [x.k, x])), nm = new Map(neu.map(x => [x.k, x])), weg = alt.filter(x => !nm.has(x.k));
@@ -1061,7 +1064,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       return;
     }
     const fertig = !!(zeitung && zeitung.abgeglichen && Date.parse(zeitung.abgeglichen) >= a.ts - 5000);
-    const kal = privat && privat.kalender, kalFertig = fertig && !!(kal && Date.parse(kal.stand) >= a.ts - 5000), postFertig = !sitz.get(POSTANFRAGE);
+    const kal = privat && privat.kalender, kalFertig = fertig && !!(kal && Date.parse(kal.stand) >= a.ts - 5000), postFertig = !sitz.get(SPIEGEL) || spiegelNach(sitz.get(SPIEGEL));
     const td = (privat && privat.todos) || [], p = (ok, t) => '<span class="abgl-p' + (ok ? " ok" : "") + '"><i></i>' + esc(t) + "</span>";
     let tdT = "To-dos aufräumen …", kT = "Kalender prüfen …", pT = "Post prüfen …", det = [];
     if (fertig) { const n = (a.erl || []).filter(h => !td.some(x => x.h === h)).length; tdT = n ? "To-dos: " + n + (n === 1 ? " erledigtes" : " erledigte") + " entfernt" : "To-dos aktuell"; }
@@ -1506,7 +1509,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     lsSet("wv-selbst", String(Date.now()));
     const key = lsGet(KEY);
     if (!key || !window.crypto || !crypto.subtle) return;
-    try { const { thema } = await schluesselTeile(key); await fetch("https://ntfy.sh/" + thema, { method: "POST", body: JSON.stringify(await verschluessle({ a: "abgleich", ts: Date.now() }, key)) }); } catch (e) {}
+    try { const ts = Date.now(), { thema } = await schluesselTeile(key); await fetch(NTFY + "/" + thema, { method: "POST", body: JSON.stringify(await verschluessle({ a: "abgleich", ts }, key)) }); sitz.set(SPIEGEL_AUTO, ts); schnellStart(); } catch (e) {}
     setTimeout(() => frischHeute(), 90000);
   }
   setInterval(() => { if (document.hidden || !privat) return; zeichneKonten(privat.post && privat.post.konten); selbstKorrektur(); }, 60000);
@@ -1696,11 +1699,22 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       else if (Date.now() - seit > 15 * 60000) { sitz.set(POSTANFRAGE, null); text = "Der Check dauert länger als sonst, das Ergebnis kommt beim nächsten Öffnen."; }
       else { wartet = true; text = "Check läuft"; }
     } else if (p && p.laeuft) { wartet = true; text = "Check läuft"; }
+    // Schnelle Mails (seit 16.12.2026): nach Ziehen oder Jetzt prüfen zuerst der Posteingang (meist 10 bis 25 s), der Claude-Check danach
+    const sp = sitz.get(SPIEGEL); let spWartet = false;
+    if (sp) {
+      if (spiegelNach(sp)) sitz.set(SPIEGEL, null);
+      else if (Date.now() - sp > 90000) { sitz.set(SPIEGEL, null); text = "Der Server hat noch nicht geantwortet, neue Mails kommen mit dem nächsten Abgleich (spätestens in 2 Minuten)."; }
+      else spWartet = true;
+    }
+    const spZ = spiegelZeit();
+    if (spWartet) text = "Hole neue Mails vom Server …";
+    else if (wartet && seit && spiegelNach(seit)) text = "Posteingang aktuell (" + new Date(spZ).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + "), Claude wertet noch aus.";
     st.textContent = text;
-    knopf.disabled = wartet; knopf.textContent = wartet ? "Läuft …" : "Jetzt prüfen";
-    postFortschritt(wartet);
-    // Während der Check läuft alle 15 Sekunden den neuen Stand holen (frischHeute tauscht den verschlüsselten Teil und zeichnet neu)
-    if (wartet) postUhr = setTimeout(async () => { postUhr = null; if (!document.hidden) { try { await frischHeute(); } catch (e) {} } postStatus(); }, 15000);
+    knopf.disabled = wartet || spWartet; knopf.textContent = wartet || spWartet ? "Läuft …" : "Jetzt prüfen";
+    postFortschritt(wartet || spWartet);
+    // Während der Check läuft alle 15 Sekunden den neuen Stand holen (frischHeute tauscht den verschlüsselten Teil und zeichnet neu);
+    // seit 16.12.2026 kommt der Posteingang meist vorher über die schnelle Antwort (Block Schnelle Mails), GitHub Pages ist der Rückfall
+    if (wartet || spWartet) postUhr = setTimeout(async () => { postUhr = null; if (!document.hidden) { try { await frischHeute(); } catch (e) {} } postStatus(); }, 15000);
   }
   // Ladebalken (seit 24.11.2026, Gregors Wunsch): Schätzung aus den Phasen, die der Server meldet (fortschritt: lesen, auswerten mit
   // geschätzter Dauer je nach Zahl der Mails, fertig), plus Abholen (todo-sync jede Minute) und Anzeigen (Export und GitHub Pages).
@@ -1716,8 +1730,18 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     box.hidden = false;
     const schritt = () => {
       const p = privat && privat.post, f = p && p.fortschritt, jetzt = Date.now(), fs = f && f.start ? Date.parse(f.start) : 0;
+      // Seit 16.12.2026 zuerst der Posteingang (schnelle Antwort, Schätzung 15 s), danach wie bisher der Claude-Check
+      const sp = sitz.get(SPIEGEL);
+      if (sp && !spiegelNach(sp)) {
+        const lauf = Math.max(0, jetzt - sp), rest = Math.max(3e3, sp + 15e3 - jetzt);
+        fsMax = Math.max(fsMax, Math.min(0.97, lauf / (lauf + rest)));
+        balken.style.transform = "scaleX(" + fsMax.toFixed(3) + ")";
+        txt.textContent = "Hole neue Mails · noch ca. " + Math.max(5, Math.round(rest / 5000) * 5) + " Sek.";
+        return;
+      }
       const seit = sitz.get(POSTANFRAGE) || fs || jetzt, aktuell = fs && fs >= seit - 90000 && f.phase !== "fertig";
-      const ABHOLEN = 45e3, LESEN = 12e3, AUSWERTEN = 60e3, ZEIGEN = 80e3;
+      // Seit 16.12.2026 startet der Server sofort (App-Hörer) und das Ergebnis kommt über die schnelle Antwort (vorher 45 s und 80 s)
+      const ABHOLEN = 10e3, LESEN = 12e3, AUSWERTEN = 60e3, ZEIGEN = 15e3;
       let rest, text;
       if (aktuell && f.phase === "auswerten") {
         const r = Math.max(10e3, fs + (f.schaetzung || 60) * 1000 - jetzt); rest = r + ZEIGEN;
@@ -1736,12 +1760,13 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     const k = lsGet(KEY);
     if (!k || !window.crypto || !crypto.subtle) return;
     if (nachtruhe()) { $("k-post-stand").textContent = "Nachtruhe am Server, der nächste Check läuft um 7 Uhr."; return; }
-    fsMax = 0; sitz.set(POSTANFRAGE, Date.now()); postStatus();
+    fsMax = 0; sitz.set(POSTANFRAGE, Date.now()); spiegelMarke(); postStatus();
     try {
       const { thema } = await schluesselTeile(k), body = JSON.stringify(await verschluessle({ a: "post", ts: Date.now() }, k));
-      const r = await fetch("https://ntfy.sh/" + thema, { method: "POST", body });
+      const r = await fetch(NTFY + "/" + thema, { method: "POST", body });
       if (!r.ok) throw new Error(String(r.status));
-    } catch (e) { sitz.set(POSTANFRAGE, null); postStatus(); $("k-post-stand").textContent = "Keine Verbindung, bitte gleich noch einmal."; }
+      schnellStart();
+    } catch (e) { sitz.set(POSTANFRAGE, null); sitz.set(SPIEGEL, null); postStatus(); $("k-post-stand").textContent = "Keine Verbindung, bitte gleich noch einmal."; }
   };
 
   // ---------- Haken an OneNote (seit 15.11.2026): verschlüsselt über ntfy.sh an ein geheimes Thema, todo-sync.ps1 auf dem Server setzt sie jede Minute ----------
@@ -1749,7 +1774,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   const zuB64 = u => btoa(String.fromCharCode.apply(null, Array.from(u)));
   async function schluesselTeile(key) {
     const s = key.toUpperCase().replace(/[^A-Z2-7]/g, ""), enc = new TextEncoder(), d = t => crypto.subtle.digest("SHA-256", enc.encode(t + s));
-    return { ek: await d("tagwerk-enc:"), mk: await d("tagwerk-mac:"), thema: "wv" + hex(await d("tagwerk-todo-thema:")).slice(0, 24) };
+    return { ek: await d("tagwerk-enc:"), mk: await d("tagwerk-mac:"), thema: "wv" + hex(await d("tagwerk-todo-thema:")).slice(0, 24), antwort: "wv" + hex(await d("tagwerk-antwort-thema:")).slice(0, 24) };
   }
   async function verschluessle(obj, key) {
     const { ek, mk } = await schluesselTeile(key), iv = crypto.getRandomValues(new Uint8Array(16));
@@ -1800,7 +1825,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
         if (!offen.length) break;
         // Seit 24.11. abends mit Zeitlimit: ein hängender Versand (iOS im Hintergrund) blockierte sonst alle weiteren
         const ab = window.AbortController ? new AbortController() : null, uhr = ab && setTimeout(() => ab.abort(), 15000);
-        const r = await fetch("https://ntfy.sh/" + thema, Object.assign({ method: "POST", body: JSON.stringify(await verschluessle(offen[0], k)) }, ab ? { signal: ab.signal } : {}));
+        const r = await fetch(NTFY + "/" + thema, Object.assign({ method: "POST", body: JSON.stringify(await verschluessle(offen[0], k)) }, ab ? { signal: ab.signal } : {}));
         if (uhr) clearTimeout(uhr);
         if (!r.ok) break;
         lsSet(SCHLANGE, JSON.stringify((lies(SCHLANGE) || []).filter(x => !(x.h === offen[0].h && x.ts === offen[0].ts))));
@@ -2086,7 +2111,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     try {
       await sendeHaken();
       const { thema } = await schluesselTeile(k), body = JSON.stringify(await verschluessle({ a: "abgleich", ts: Date.now() }, k));
-      await Promise.race([fetch("https://ntfy.sh/" + thema, { method: "POST", body, keepalive: true }), new Promise(r => setTimeout(r, 2500))]);
+      await Promise.race([fetch(NTFY + "/" + thema, { method: "POST", body, keepalive: true }), new Promise(r => setTimeout(r, 2500))]);
     } catch (e) { /* offline: die App zeigt dann den letzten Stand */ }
   }
   function abgleichPruefen() {
@@ -2102,7 +2127,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     }
     if (nachtruhe()) { sitz.set(ABGLEICH, null); abgleichText("Nachtruhe am Server, der Abgleich mit OneNote kommt ab 7 Uhr."); return; }
     if (Date.now() - seit > 5 * 60000 || $("z-archiv").selectedIndex > 0) { sitz.set(ABGLEICH, null); abgleichText("Der Abgleich dauert länger als sonst, die Liste kommt beim nächsten Öffnen."); return; }
-    abgleichText("Abgleich mit OneNote läuft, dauert meist ein bis zwei Minuten.");
+    abgleichText("Abgleich mit OneNote läuft, dauert meist 20 bis 30 Sekunden.");
     abgleichUhr = setTimeout(async () => {
       abgleichUhr = null;
       if (document.hidden) return; // beim Zurückkommen geht es weiter (visibilitychange)
@@ -2118,6 +2143,89 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) sendeHaken(); });
   // Wartet noch etwas in der Schlange (Haken, Fristen, Mailaktionen), alle 20 Sekunden neu versuchen (seit 24.11.2026 abends)
   setInterval(() => { if (!document.hidden && (lies(SCHLANGE) || []).length) sendeHaken(); }, 20000);
+
+  // ---------- Schnelle Mails (seit 16.12.2026, Gregors Wunsch: Aktualisieren dauerte 3 bis 4 Minuten) ----------
+  // Der Server (onenote-todos\app-hoerer.ps1) reagiert in Sekunden auf jede Bitte, stößt den Outlook-Empfang an, liest den Posteingang und
+  // schickt die frischen App-Daten (heute.json, persönlicher Teil verschlüsselt) als Anhang an ein eigenes ntfy-Thema (antwort, aus dem
+  // Schlüssel abgeleitet). Die App holt sie dort ab, statt auf GitHub Pages (25 bis 35 s je Push) zu warten. Übernommen wird nur der
+  // persönliche Teil, wenn er sich mit dem Schlüssel prüfen lässt (HMAC) und seine innere Zeit (privat.abgeglichen) neuer ist als der eigene
+  // Stand; Zeitung und Ton kommen weiter von GitHub Pages, das auch der Rückfall bleibt. Nach einer Bitte alle 2 Sekunden (höchstens 75 s),
+  // sonst alle 30 Sekunden, solange die App offen ist. Beim Öffnen und Zurückkommen bittet die App selbst um einen frischen Posteingang
+  // ({a:"spiegel"}, ohne Claude-Check, höchstens alle 2 Minuten und nur, wenn der letzte Stand älter als 45 Sekunden ist).
+  const SPIEGEL = "wv-spiegel-anfrage", SPIEGEL_AUTO = "wv-spiegel-auto";
+  let antwortLetzt = "", antwortLaeuft = false, schnellUhr = null, schnellBis = 0;
+  // Serverzeit ohne Zone, mit der Zone des Exports gelesen (wie kontoStatus)
+  const serverZeit = z => z ? Date.parse(String(z) + String((zeitung && zeitung.abgeglichen) || "").slice(19)) || 0 : 0;
+  const spiegelZeit = () => { const o = privat && privat.post && privat.post.outlook; return o ? serverZeit(o.zeit) : 0; };
+  // Beantwortet? Der Server meldet die App-Zeit jeder beantworteten Bitte zurück (privat.post.bitten), das ist unabhängig davon, ob die Uhren
+  // von Handy und Server gleich gehen. Ohne dieses Feld (ältere Serverfassung) zählt ein Posteingang, der nach der Bitte gelesen wurde.
+  const spiegelNach = t => {
+    if (!t) return false;
+    const b = privat && privat.post && privat.post.bitten;
+    return Array.isArray(b) ? b.some(x => Number(x) >= t - 2000) : spiegelZeit() >= t - 10000;
+  };
+  async function antwortHolen() {
+    const k = lsGet(KEY);
+    if (antwortLaeuft || !k || !zeitung || !zeitungIstHeute || !window.crypto || !crypto.subtle || $("z-archiv").selectedIndex > 0) return false;
+    antwortLaeuft = true;
+    try {
+      const { antwort } = await schluesselTeile(k);
+      const seit = antwortLetzt || String(Math.floor((Date.parse(zeitung.abgeglichen) || Date.now()) / 1000) - 5);
+      const r = await fetch(NTFY + "/" + antwort + "/json?poll=1&since=" + encodeURIComponent(seit), { cache: "no-store" });
+      if (!r.ok) return false;
+      const ms = (await r.text()).split("\n").map(z => { try { return JSON.parse(z); } catch (e) { return null; } }).filter(x => x && x.event === "message");
+      if (!ms.length) return false;
+      antwortLetzt = ms[ms.length - 1].id;
+      const m = ms.filter(x => x.attachment && x.attachment.url).pop();
+      if (!m) return false;
+      const a = await fetch(m.attachment.url, { cache: "no-store" });
+      return a.ok ? await schnellUebernehmen(await a.json(), k) : false;
+    } catch (e) { return false; } finally { antwortLaeuft = false; }
+  }
+  async function schnellUebernehmen(neu, k) {
+    if (!neu || !neu.privat || !zeitung || !zeitungIstHeute || $("z-archiv").selectedIndex > 0) return false;
+    let p; try { p = await entschluessle(neu.privat, k); } catch (e) { return false; }
+    const t = Date.parse(p.abgeglichen || "");
+    if (!t || t <= (Date.parse(zeitung.abgeglichen) || 0)) return false;
+    // Neue Ausgabe: die Zeitung selbst kommt wie bisher von GitHub Pages
+    if (neu.ausgabe !== zeitung.ausgabe) { if (!lesen.an) ladeZeitung(); return false; }
+    zeitung.abgeglichen = p.abgeglichen; zeitung.privat = neu.privat; privat = p; ausCache = false; geladenUm = Date.now();
+    frischMarke(false);
+    quittungPruefen();
+    if (!$("v-heute").hidden) zeichneHeute();
+    if (!$("v-einkauf").hidden) zeichneEinkauf();
+    abgleichPruefen();
+    return true;
+  }
+  // Wartet die App noch auf etwas, das der Server gleich schickt? (Posteingang nach einer Bitte, Abgleich, Kalender nach dem Ziehen)
+  function schnellOffen() {
+    const sp = sitz.get(SPIEGEL), au = sitz.get(SPIEGEL_AUTO), a = sitz.get(ABGL), kal = privat && privat.kalender;
+    if (au && (spiegelNach(au) || Date.now() - au > 90000)) sitz.set(SPIEGEL_AUTO, null);
+    const kalOffen = !!(a && a.ts && !a.nacht && Date.now() - a.ts < 120000 && !(kal && Date.parse(kal.stand) >= a.ts - 10000));
+    return !!((sp && !spiegelNach(sp)) || (sitz.get(SPIEGEL_AUTO)) || sitz.get(ABGLEICH) || kalOffen);
+  }
+  function schnellStart() { schnellBis = Date.now() + 75000; schnellWarten(); }
+  function schnellWarten() {
+    clearTimeout(schnellUhr); schnellUhr = null;
+    if (document.hidden || nachtruhe()) return;
+    if (!schnellOffen() || Date.now() > schnellBis) { schnellBis = 0; postStatus(); return; }
+    schnellUhr = setTimeout(async () => { schnellUhr = null; await antwortHolen(); schnellWarten(); }, 2000);
+  }
+  // Eine Bitte des Nutzers (Ziehen, Jetzt prüfen) wartet sichtbar auf den Posteingang (Ladebalken in der Karte Post)
+  function spiegelMarke() { if (!nachtruhe() && lsGet(KEY)) sitz.set(SPIEGEL, Date.now()); }
+  async function spiegelBitten() {
+    const k = lsGet(KEY), jetzt = Date.now();
+    if (!k || !privat || !window.crypto || !crypto.subtle || nachtruhe() || navigator.onLine === false || document.hidden) return;
+    if (jetzt - Number(lsGet("wv-spiegel-zuletzt") || 0) < 120000 || jetzt - spiegelZeit() < 45000) return;
+    lsSet("wv-spiegel-zuletzt", String(jetzt)); sitz.set(SPIEGEL_AUTO, jetzt);
+    try { const { thema } = await schluesselTeile(k); await fetch(NTFY + "/" + thema, { method: "POST", body: JSON.stringify(await verschluessle({ a: "spiegel", ts: jetzt }, k)) }); }
+    catch (e) { sitz.set(SPIEGEL_AUTO, null); return; }
+    schnellStart();
+  }
+  // Nach dem Laden (auch nach dem Neuladen beim Ziehen zum Aktualisieren): offene Bitte weiter abwarten, sonst selbst um den Posteingang bitten
+  function schnellNachLaden() { if (schnellOffen()) schnellStart(); else spiegelBitten(); }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (schnellOffen()) schnellStart(); else spiegelBitten(); });
+  setInterval(() => { if (!document.hidden && !schnellUhr && privat && !nachtruhe()) antwortHolen(); }, 30000);
 
   // ---------- Zeitung ----------
   async function ladeZeitung(datei) {
@@ -2143,6 +2251,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (lesen.an && lesen.liste[lesen.pos]) markiereArtikel(lesen.liste[lesen.pos].id); // nach dem Neuzeichnen die laufende Meldung wieder markieren
     if (!datei) wiederherstellen(); // pausierte Wiedergabe von vorher (seit 24.11.2026 abends)
     if (!datei) abgleichPruefen();
+    if (!datei) schnellNachLaden();
     if (!posWieder) { posWieder = true; const p = sitz.get("wv-pos"); if (p && p.v === (location.hash.slice(1) || "heute") && p.y > 0) requestAnimationFrame(() => window.scrollTo(0, p.y)); }
     if (!datei) {
       $("z-archiv").innerHTML = (zeitung.archiv || []).map(a => '<option value="ausgabe-' + a.ausgabe + '.json">Ausgabe ' + a.ausgabe + ", " + esc(a.titel || a.datum.split("-").reverse().join(".")) + "</option>").join("");
@@ -2543,7 +2652,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     try {
       let t = l.join(" ; "); if (t.length > 2600) t = t.slice(-2600); // ntfy nimmt bis 4 KB als Nachricht
       const { thema } = await schluesselTeile(k);
-      const r = await fetch("https://ntfy.sh/" + thema, { method: "POST", body: JSON.stringify(await verschluessle({ a: "spielerlog", t, ts: Date.now() }, k)) });
+      const r = await fetch(NTFY + "/" + thema, { method: "POST", body: JSON.stringify(await verschluessle({ a: "spielerlog", t, ts: Date.now() }, k)) });
       if (r.ok) { lsSet(SPLOG, "[]"); lsSet(SPLOG + "-offen", ""); }
     } catch (x) {}
   }
