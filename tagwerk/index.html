@@ -509,6 +509,19 @@ textarea { min-height: 96px; font-size: .85rem; font-family: ui-monospace, Menlo
 /* Zeitung: Ressorts als Kopfleisten wie die Kästen der Folien */
 .zt h1 { font-size: 2rem; }
 .zt .block { display: grid; gap: 12px; }
+/* Abteile Kurz und Für unterwegs (seit 16.12.2026, Gregors Wunsch): Umschalter oben im Reiter Zeitung */
+.abteile { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.abteile[hidden] { display: none; }
+.abteile button { all: unset; box-sizing: border-box; text-align: center; padding: 8px 6px; min-height: 48px; font-weight: 700; font-size: .95rem; color: var(--hl); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.abteile button + button { border-left: 1px solid var(--line); }
+.abteile button[aria-checked="true"] { background: var(--petrol); color: #fff; }
+.abteile button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.abteile small { display: block; font-weight: 500; font-size: .75rem; opacity: .85; }
+#z-inhalt.nur-kurz [data-abteil="lang"], #z-inhalt.nur-lang [data-abteil="kurz"] { display: none; }
+.zt .dauer { margin: -4px 0 0; color: var(--muted); font-size: .85rem; }
+.zt #z-inhalt > article, .zt .koerper > * { min-width: 0; } /* lange Wörter sprengen sonst die Spalte */
+.zt .koerper p, .zt .koerper h4 { overflow-wrap: break-word; }
+.zt .koerper h4.zwischen { margin: 8px 0 -2px; font-size: 1.04rem; font-weight: 700; line-height: 1.3; color: var(--hl); }
 .zt h2.ressort { margin: 12px 0 0; padding: 8px 12px; background: var(--petrol); color: #fff; border-radius: 4px; font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .zt article { display: grid; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .zt article:last-child { border-bottom: 0; }
@@ -653,6 +666,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     <h1 id="h-zeitung">Morgenzeitung</h1>
     <p class="wetter" id="z-wetter"></p>
   </header>
+  <div class="abteile" id="z-abteile" role="radiogroup" aria-label="Abteil der Zeitung" hidden><button type="button" role="radio" data-a="kurz" aria-checked="true">Kurz<small id="z-ab-kurz"></small></button><button type="button" role="radio" data-a="lang" aria-checked="false">Für unterwegs<small id="z-ab-lang"></small></button></div>
   <div class="vorlesen" id="z-vorlesen"><button class="knopf" type="button" id="z-alle">Alles anhören</button><button class="knopf leise" type="button" id="z-klapp">Alle aufklappen</button></div>
   <section class="persoenlich" id="z-privat" aria-labelledby="z-privat-titel" hidden></section>
   <div class="block" id="z-inhalt"></div>
@@ -2359,12 +2373,13 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     $("z-wetter").innerHTML = (z.wetter ? "<span>" + esc(z.wetter) + "</span>" : "") + (z.sonne ? "<span>" + esc(z.sonne) + "</span>" : "");
     const w = privat && privat.warum || {};
     const ls = leseStand(z.ausgabe);
-    $("z-inhalt").innerHTML = z.ressorts.map((r, i) => '<h2 class="ressort">' + esc(r.name) + "</h2>" + r.meldungen.map((m, j) => {
-      const id = i + "-" + j, abs = String(m.text || "").split(/\n{2,}/).filter(x => x.trim()), auf = ls.offen.includes(id);
+    const ab = r => r.abteil === "lang" ? "lang" : "kurz";
+    $("z-inhalt").innerHTML = z.ressorts.map((r, i) => '<h2 class="ressort" data-abteil="' + ab(r) + '">' + esc(r.name) + "</h2>" + r.meldungen.map((m, j) => {
+      const id = i + "-" + j, abs = String(m.text || "").split(/\n{2,}/).filter(x => x.trim()), auf = ls.offen.includes(id), lang = r.abteil === "lang";
       const erst = abs[0] || "", k = erst.search(/[.!?]\s/);
       const anriss = k > 40 && k < 230 ? erst.slice(0, k + 1) : erst.length > 190 ? erst.slice(0, 187).replace(/\s\S*$/, "") + " …" : erst;
-      return '<article data-id="' + id + '" class="' + (auf ? "auf" : "zu") + (ls.gelesen.includes(id) ? " gelesen" : "") + '"><h3><button type="button" class="kopfzeile" aria-expanded="' + auf + '" aria-controls="b-' + id + '">' + esc(m.titel) + "</button></h3>" + (true ? '<button type="button" class="anhoeren" data-id="' + id + '" aria-label="' + esc(m.titel) + ' anhören">▶ Anhören</button>' : "") +
-        '<p class="anriss">' + esc(anriss) + '</p><div class="koerper" id="b-' + id + '">' + abs.map(x => "<p>" + esc(x) + "</p>").join("") + (w[id] ? '<p class="warum">' + esc(w[id]) + "</p>" : "") +
+      return '<article data-id="' + id + '" data-abteil="' + ab(r) + '" class="' + (auf ? "auf" : "zu") + (ls.gelesen.includes(id) ? " gelesen" : "") + '"><h3><button type="button" class="kopfzeile" aria-expanded="' + auf + '" aria-controls="b-' + id + '">' + esc(m.titel) + "</button></h3>" + (true ? '<button type="button" class="anhoeren" data-id="' + id + '" aria-label="' + esc(m.titel) + ' anhören">▶ Anhören</button>' : "") + (lang ? '<p class="dauer">' + dauerText(m) + "</p>" : "") +
+        '<p class="anriss">' + esc(anriss) + '</p><div class="koerper" id="b-' + id + '">' + abs.map(x => lang && zwischen(x) ? '<h4 class="zwischen">' + esc(x) + "</h4>" : "<p>" + esc(x) + "</p>").join("") + (w[id] ? '<p class="warum">' + esc(w[id]) + "</p>" : "") +
         '<div class="fussleiste">' + (m.url ? '<a class="quelle" href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.quelle || "Quelle") + " öffnen</a>" : "") + '<button type="button" class="zuklappen">Zuklappen</button></div></div></article>';
     }).join("")).join("");
     $("z-inhalt").querySelectorAll(".anhoeren").forEach(b => b.onclick = () => { if (lesen.an && b.closest("article").classList.contains("liest")) stopp(); else vorlesen(b.dataset.id); });
@@ -2372,7 +2387,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       art.querySelector(".kopfzeile").onclick = () => klappe(art, !art.classList.contains("auf"));
       art.querySelector(".zuklappen").onclick = () => klappe(art, false, true);
     });
-    klappKnopf();
+    abteilZeigen();
     if (!$("v-zeitung").hidden) requestAnimationFrame(() => { rolle.scrollTop = ls.y || 0; });
     $("z-fuss").textContent = z.fuss || "";
     const th = privat && privat.themen;
@@ -2430,8 +2445,37 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (!auf && hochScrollen && art.getBoundingClientRect().top < rolle.getBoundingClientRect().top) art.scrollIntoView({ block: "start" });
     klappKnopf();
   }
-  function klappKnopf() { const zu = document.querySelector("#z-inhalt article.zu"); $("z-klapp").textContent = zu ? "Alle aufklappen" : "Alle zuklappen"; }
-  $("z-klapp").onclick = () => { const arts = [...document.querySelectorAll("#z-inhalt article")], auf = arts.some(a => a.classList.contains("zu")); arts.forEach(a => klappe(a, auf, false, true)); };
+  // ---------- Abteile (seit 16.12.2026): Kurz = kurze Meldungen, Für unterwegs = lange Texte zum Hören oder Lesen ----------
+  // heute.json bringt je Ressort abteil "kurz" oder "lang". Ältere Ausgaben ohne Abteil zeigen wie früher eine Liste ohne Umschalter.
+  // Die Wahl bleibt im Gerät (wv-abteil). Alles anhören spielt nur das sichtbare Abteil.
+  const woerter = m => (String(m.titel || "") + " " + String(m.text || "")).split(/\s+/).filter(Boolean).length;
+  const dauerText = m => { const n = woerter(m); return "≈ " + Math.max(1, Math.round(n / 220)) + " Min. lesen · " + Math.max(1, Math.round(n / 150)) + " Min. hören"; };
+  // Zwischenüberschrift eines langen Textes: eigener kurzer Absatz ohne Satzzeichen am Ende (Regel in AUFGABE.md 3 j)
+  const zwischen = x => { const t = x.trim(); return t.length <= 70 && t.split(/\s+/).length <= 8 && !/[.!?:;,"“”'’)…]$/.test(t) && !/^In short/i.test(t); };
+  const mitAbteilen = () => !!(zeitung && (zeitung.ressorts || []).some(r => r.abteil === "lang"));
+  const abteilWahl = () => lsGet("wv-abteil") === "lang" ? "lang" : "kurz";
+  const sichtbar = el => el.offsetParent !== null;
+  function abteilZeigen() {
+    const mit = mitAbteilen(), a = abteilWahl(), box = $("z-abteile");
+    box.hidden = !mit;
+    $("z-inhalt").classList.toggle("nur-kurz", mit && a === "kurz");
+    $("z-inhalt").classList.toggle("nur-lang", mit && a === "lang");
+    box.querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.a === a)));
+    if (mit) {
+      const k = zeitung.ressorts.filter(r => r.abteil !== "lang").reduce((n, r) => n + r.meldungen.length, 0);
+      const l = zeitung.ressorts.filter(r => r.abteil === "lang"), lm = l.reduce((n, r) => n + r.meldungen.reduce((x, m) => x + woerter(m), 0), 0);
+      $("z-ab-kurz").textContent = k + (k === 1 ? " Meldung" : " Meldungen");
+      $("z-ab-lang").textContent = l.reduce((n, r) => n + r.meldungen.length, 0) + " Texte · " + Math.round(lm / 150) + " Min.";
+    }
+    klappKnopf();
+  }
+  $("z-abteile").querySelectorAll("button").forEach(b => b.onclick = () => {
+    lsSet("wv-abteil", b.dataset.a); abteilZeigen();
+    const top = $("z-abteile").getBoundingClientRect().top - rolle.getBoundingClientRect().top;
+    if (top < 0) rolle.scrollTop += top - 12; // beim Wechsel unten im Text: zurück zum Umschalter
+  });
+  function klappKnopf() { const zu = [...document.querySelectorAll("#z-inhalt article.zu")].some(sichtbar); $("z-klapp").textContent = zu ? "Alle aufklappen" : "Alle zuklappen"; }
+  $("z-klapp").onclick = () => { const arts = [...document.querySelectorAll("#z-inhalt article")].filter(sichtbar), auf = arts.some(a => a.classList.contains("zu")); arts.forEach(a => klappe(a, auf, false, true)); };
   let scrollUhr = null;
   rolle.addEventListener("scroll", () => {
     if ($("v-zeitung").hidden || !zeitung) return;
@@ -2465,7 +2509,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     zeitung.ressorts.forEach((r, i) => r.meldungen.forEach((m, j) => {
       const t = [(j === 0 ? r.name + ". " : "") + m.titel + "."].concat(String(m.text || "").split(/\n{2,}/).map(x => x.trim()).filter(Boolean));
       if (w[i + "-" + j]) t.push(w[i + "-" + j]);
-      out.push({ id: i + "-" + j, t, audio: m.audio || "", titel: m.titel, ressort: r.name });
+      out.push({ id: i + "-" + j, t, audio: m.audio || "", titel: m.titel, ressort: r.name, abteil: r.abteil || "" });
     }));
     return out;
   }
@@ -2678,8 +2722,10 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     const alle = artikelTexte(); let ab = abId ? alle.findIndex(a => a.id === abId) : 0; if (ab < 0) ab = 0;
     if (!alle.length) return;
     const g = gesamtAudio(alle);
+    // Seit 16.12.2026: nur bis zum Ende des Abteils der Startmeldung (Kurz hört nach der letzten Kurzmeldung auf)
+    let bis = ab; while (bis < alle.length && alle[bis].abteil === alle[ab].abteil) bis++;
     // Mit der Gesamtdatei bleibt die ganze Ausgabe in der Liste, pos ist die Meldung (Kapitel)
-    lesen = { an: true, pause: false, liste: g ? alle : alle.slice(ab), pos: g ? ab : 0, modus: null, lauf: lesen.lauf + 1, g };
+    lesen = { an: true, pause: false, liste: g ? alle : alle.slice(ab, bis), pos: g ? ab : 0, modus: null, lauf: lesen.lauf + 1, g, bis: g && bis < alle.length ? bis : 0 };
     miniZeigen(true);
     spiele(lesen.lauf);
     leseLeiste();
@@ -3006,7 +3052,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   });
   document.addEventListener("visibilitychange", () => { if (document.hidden) sichern(true); });
   spieler.addEventListener("play", () => { unterbrochenUm = 0; pauseSeit = 0; if (lesen.an && lesen.pause) { lesen.pause = false; leseLeiste(); } });
-  $("z-alle").onclick = () => vorlesen();
+  $("z-alle").onclick = () => { const a = [...document.querySelectorAll("#z-inhalt article")].find(sichtbar); vorlesen(a ? a.dataset.id : undefined); };
   function sprung(sek) {
     if (!lesen.an) return;
     if (!istAudio()) { springe(sek < 0 ? 0 : 1); return; }
@@ -3026,6 +3072,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       // Welche Meldung läuft gerade? Nicht während eines Sprungs, sonst springt die Anzeige kurz zurück
       if (!spieler.seeking && sucheBei === null) {
         let i = 0; while (i + 1 < k.length && k[i + 1] <= t + 0.05) i++;
+        if (lesen.bis && i >= lesen.bis) { stopp(); return; } // Ende des Abteils (seit 16.12.2026)
         if (i !== lesen.pos && lesen.liste[i]) { lesen.pos = i; zeigeMeldung(lesen.liste[i]); }
       }
       const s = k[lesen.pos] || 0, e = lesen.pos + 1 < k.length ? k[lesen.pos + 1] : d;
