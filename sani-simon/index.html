@@ -134,6 +134,28 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-top-color: var(
 #bereich-liste button b { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 #bereich-liste button[aria-checked="true"] b { color: var(--accent); }
 #bereich-liste button[aria-checked="false"] span { color: var(--muted); }
+/* Verschlüsselte Bereiche und Interviewer-Steckbrief (seit 16.12.2026) */
+.botschaft { margin: 0; font-size: 15px; color: var(--muted); }
+.botschaft small { font-family: var(--f-display); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; margin-right: 6px; }
+.gesperrt-box { display: grid; gap: 10px; }
+.gesperrt-box input { font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); min-width: 0; }
+.gesperrt-box .reihe { display: flex; gap: 8px; flex-wrap: wrap; }
+.gesperrt-box .reihe input { flex: 1 1 200px; }
+.sb-knopf { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; font-weight: 700; border-color: var(--accent); }
+.sb-knopf small { font-weight: 400; color: var(--muted); font-size: 14px; }
+.sb { display: grid; gap: 14px; }
+.sb-kopf { display: grid; gap: 4px; }
+.sb-kopf h2 { margin: 0; font-family: var(--f-display); font-size: 28px; line-height: 1.1; }
+.sb-kopf p { margin: 0; color: var(--muted); font-size: 15px; }
+.sb section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 8px; }
+.sb h3 { margin: 0; font-family: var(--f-display); font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.sb ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.sb p { margin: 0; }
+.sb .meiden li::marker { content: "✕  "; color: var(--again); }
+.sb .gut li::marker { content: "✓  "; color: var(--good); }
+.sb .fragen li { font-style: italic; }
+.sb .quellen { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.sb-zurueck { justify-self: start; }
 @media (prefers-reduced-motion: no-preference) { .karte { animation: rein .18s ease-out; } @keyframes rein { from { transform: translateY(4px); opacity: .6 } to { transform: none; opacity: 1 } } }
 @media (max-width: 380px) { .frage { font-size: 20px; } .bewerten button { font-size: 14px; } }
 /* Eingebettet in Tagwerk: eigene Marke aus, Ansichten oben statt unten, weil Tagwerk unten seine Leiste hat */
@@ -162,6 +184,8 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
   <div class="bereiche" id="bereiche" role="group" aria-label="Bereich"></div>
   <div class="bereich-wahl" id="bereich-wahl" hidden><p>Aktive Bereiche stehen oben zum Lernen. Passive verschwinden aus der Leiste, ihr Fortschritt bleibt gespeichert, und du kannst sie jederzeit wieder einschalten.</p><div id="bereich-liste"></div></div>
 
+  <button type="button" class="sb-knopf" id="sb-knopf" hidden></button>
+
   <section id="v-lernen" aria-label="Lernen">
     <div style="display:grid;gap:12px">
       <div class="leiste">
@@ -185,6 +209,10 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
   <section id="v-stand" aria-label="Übersicht" hidden>
     <div style="display:grid;gap:12px" id="stand"></div>
   </section>
+
+  <section id="v-steckbrief" aria-label="Interviewer" hidden>
+    <div class="sb" id="steckbrief"></div>
+  </section>
 </div>
 
 <nav class="tabs" aria-label="Ansicht"><div>
@@ -202,7 +230,7 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
   const IV = [0, 1, 2, 4, 8, 16, 32, 64];
   const neuProTag = () => D.neuProTag || 20;
   const lab = () => D.labels || {};
-  // Englische Oberfläche für Kurse mit "lang": "en" (HSG-Interview), Schlüssel ist der deutsche Text
+  // Englische Oberfläche für Kurse mit "lang": "en" (Interview-Bereiche), Schlüssel ist der deutsche Text
   const EN = {
     "fällig": "due", "neu": "new", "sicher": "mastered", "Heute fällig und neu": "Due today and new", "Alle Karten üben": "Practise all cards",
     "Nur neue Karten": "New cards only", "Keine neuen Karten mehr": "No new cards left", "Alle Karten in diesem Filter hast du schon gesehen.": "You have already seen every card in this filter.",
@@ -310,6 +338,7 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
   }
   function zeichneKarte() {
     const el = $("karte");
+    if (D.gesperrt) { el.innerHTML = gesperrtHtml(); gesperrtKnoepfe(el); return; }
     if (!aktuell) {
       const imFilter = D.karten.filter(passt);
       const offenNeu = imFilter.filter(istNeu).length;
@@ -328,6 +357,7 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
     } else {
       h += '<ul class="antwort">' + k.a.map(x => "<li>" + esc(x) + "</li>").join("") + '</ul>';
       if (k.b) h += bilder(k.b.map(n => ({ src: n })));
+      if (k.botschaft) h += '<p class="botschaft"><small>' + esc(lab().botschaft || "Botschaft") + '</small>' + esc(k.botschaft) + '</p>';
       if (k.n) h += '<div class="notiz"><small>' + esc(lab().notiz || "Deine Notiz") + '</small>' + esc(k.n) + '</div>';
       if (k.erg) h += '<div class="erg"><strong>' + T("Ergänzung von Claude") + '</strong><p>' + esc(k.erg) + '</p></div>';
       h += '<p class="quelle">' + (k.q === "e" ? T("Ergänzung von Claude, Bezug: ") : (lab().quelle || "Lehrbuch ")) + esc(k.s) + '</p>';
@@ -359,6 +389,7 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
       const ks = D.karten.filter(k => passtWert(k, o.value));
       o.textContent = o.dataset.l + " (" + ks.filter(k => prog[k.id]).length + "/" + ks.length + ")";
     });
+    if (D.gesperrt) { $("kapitelzahl").textContent = ""; return; }
     const ks = D.karten.filter(passt);
     const g = ks.filter(k => prog[k.id]).length, s = ks.filter(k => prog[k.id] && prog[k.id].b >= 3).length, f = ks.filter(istFaellig).length;
     $("kapitelzahl").textContent = ks.length + " " + T("Karten") + " · " + g + " " + T("gelernt") + " · " + s + " " + T("sicher") + (f ? " · " + f + " " + T("fällig") : "");
@@ -373,6 +404,7 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
     return h + '</div></details>';
   }
   function zeichneBlatt() {
+    if (D.gesperrt) { $("blatt").innerHTML = gesperrtHtml(); gesperrtKnoepfe($("blatt")); return; }
     $("blatt").innerHTML = '<p class="hinweis">' + esc(D.quelle) + '. ' + esc(D.blattHinweis || "★ = von dir markiert oder prüfungsrelevant.") + '</p>' + blattFinale() + D.themen.map(t => {
       let h = '<details class="thema"><summary><h3>' + esc(t.titel) + '</h3><span class="seiten">' + esc(t.seiten) + '</span></summary><div class="inhalt">';
       h += '<p class="kern">' + esc(t.kern) + '</p>';
@@ -385,6 +417,7 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
     }).join("");
   }
   function zeichneStand() {
+    if (D.gesperrt) { $("stand").innerHTML = gesperrtHtml(); gesperrtKnoepfe($("stand")); return; }
     let h = '<h2 class="abschnitt">' + T("Themen") + '</h2><div class="box">';
     D.themen.filter(t => D.karten.some(k => k.t === t.id)).forEach(t => {
       const ks = D.karten.filter(k => k.t === t.id), n = ks.length;
@@ -422,9 +455,12 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
     filterZahlen();
   }
   function ansicht(v) {
+    if (v === "steckbrief" && !(D.steckbrief && !D.gesperrt)) v = "lernen";
     document.querySelectorAll("nav.tabs button").forEach(b => { if (b.dataset.v === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-    $("v-lernen").hidden = v !== "lernen"; $("v-blatt").hidden = v !== "blatt"; $("v-stand").hidden = v !== "stand";
+    $("v-lernen").hidden = v !== "lernen"; $("v-blatt").hidden = v !== "blatt"; $("v-stand").hidden = v !== "stand"; $("v-steckbrief").hidden = v !== "steckbrief";
+    $("sb-knopf").hidden = v === "steckbrief" || !(D.steckbrief && !D.gesperrt);
     if (v === "stand") zeichneStand();
+    if (v === "steckbrief") zeichneSteckbrief();
     try { localStorage.setItem(LS + "-ansicht", v); } catch (e) {}
     window.scrollTo(0, 0);
   }
@@ -459,10 +495,86 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
     filterFuellen();
     zeichneBlatt();
     if (!$("v-stand").hidden) zeichneStand();
+    const sb = D.steckbrief && !D.gesperrt ? D.steckbrief : null;
+    $("sb-knopf").innerHTML = sb ? '<span>Interviewer-Steckbrief</span><small>' + esc(sb.name || "") + ' ›</small>' : "";
+    if (!$("v-steckbrief").hidden) { if (sb) zeichneSteckbrief(); else ansicht("lernen"); }
+    else $("sb-knopf").hidden = !sb;
+  }
+  // Interviewer-Steckbrief (seit 16.12.2026, Gregors Wunsch): eigene Ansicht, keine Lernkarte. Feld steckbrief im Kurs
+  // {name, rolle, kurz, werdegang[], themenGut[], themenMeiden[], fragenAnIhn[], ablauf[], quellen[], stand}
+  function zeichneSteckbrief() {
+    const s = D.steckbrief || {}, liste = (a, kl) => Array.isArray(a) && a.length ? '<ul' + (kl ? ' class="' + kl + '"' : '') + '>' + a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' : '<p class="hinweis">Noch offen.</p>';
+    const abschnitt = (t, inhalt) => '<section><h3>' + esc(t) + '</h3>' + inhalt + '</section>';
+    $("steckbrief").innerHTML = '<button type="button" class="sb-zurueck" id="sb-zurueck">‹ Zurück zu den Karten</button>' +
+      '<div class="sb-kopf"><h2>' + esc(s.name || "Interviewer") + '</h2><p>' + esc(s.rolle || "") + '</p></div>' +
+      abschnitt("Wer", '<p>' + esc(s.kurz || "") + '</p>') +
+      abschnitt("Werdegang", liste(s.werdegang)) +
+      abschnitt("Gute Themen", liste(s.themenGut, "gut")) +
+      abschnitt("Lieber meiden", liste(s.themenMeiden, "meiden")) +
+      abschnitt("Fragen an ihn", liste(s.fragenAnIhn, "fragen")) +
+      abschnitt("Ablauf und was danach kommt", liste(s.ablauf)) +
+      (Array.isArray(s.quellen) && s.quellen.length ? '<p class="quellen">Quellen: ' + s.quellen.map(esc).join(" · ") + (s.stand ? '. Stand ' + esc(s.stand) : '') + '</p>' : '');
+    $("sb-zurueck").onclick = () => ansicht("lernen");
+  }
+  // Verschlüsselte Bereiche (seit 16.12.2026): Die Seite ist öffentlich, Bewerbungsnotizen und Angaben über Dritte liegen nur verschlüsselt
+  // im Repo (gleiches Verfahren und gleicher Schlüssel wie die App Wieser Ventures, localStorage tagwerk-schluessel, ?k= geht auch).
+  // Ohne passenden Schlüssel zeigt der Bereich einen Hinweis statt Inhalt.
+  const KEY_LS = "tagwerk-schluessel", normKey = k => String(k || "").toUpperCase().replace(/[^A-Z2-7]/g, "");
+  let schluesselFehler = "";
+  function gesperrtHtml() {
+    const roh = (() => { try { return localStorage.getItem(KEY_LS) || ""; } catch (e) { return ""; } })();
+    const laeuft = roh && !schluesselFehler && window.crypto && crypto.subtle;
+    return '<div class="karte leer gesperrt-box"><h2>' + (laeuft ? "Wird entschlüsselt" : "Verschlüsselter Bereich") + '</h2>' +
+      '<p class="hinweis">' + (laeuft ? "Einen Moment." : (schluesselFehler || "Der Inhalt erscheint mit dem Schlüssel der App Wieser Ventures. Öffne die Lernkartei dort über den Reiter Lernen oder füge den Schlüssel hier ein.")) + '</p>' +
+      (laeuft ? '' : '<div class="reihe"><input type="password" id="sp-schluessel" autocomplete="off" placeholder="Schlüssel oder persönlicher Link" aria-label="Schlüssel"><button type="button" id="sp-speichern">Entsperren</button></div>') + '</div>';
+  }
+  function gesperrtKnoepfe(el) {
+    const b = el.querySelector("#sp-speichern"); if (!b) return;
+    b.onclick = () => {
+      const roh = el.querySelector("#sp-schluessel").value.trim(), m = roh.match(/[?&]k=([A-Za-z2-7]+)/), k = normKey(m ? m[1] : roh);
+      if (k.length < 20) { schluesselFehler = "Das sieht nicht nach dem Schlüssel aus."; neuZeichnen(); return; }
+      try { localStorage.setItem(KEY_LS, k); } catch (e) {}
+      schluesselFehler = ""; neuZeichnen(); entsperrenKurse();
+    };
+  }
+  function neuZeichnen() { if (!$("v-blatt").hidden) zeichneBlatt(); else if (!$("v-stand").hidden) zeichneStand(); else zeichneKarte(); }
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function entschluesseln(p, key) {
+    const s = normKey(key), enc = new TextEncoder();
+    const ek = await crypto.subtle.digest("SHA-256", enc.encode("tagwerk-enc:" + s));
+    const mk = await crypto.subtle.digest("SHA-256", enc.encode("tagwerk-mac:" + s));
+    const iv = b64(p.iv), ct = b64(p.ct), daten = new Uint8Array(iv.length + ct.length);
+    daten.set(iv); daten.set(ct, iv.length);
+    const hk = await crypto.subtle.importKey("raw", mk, { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    if (!await crypto.subtle.verify("HMAC", hk, b64(p.mac), daten)) throw new Error("falsch");
+    const ak = await crypto.subtle.importKey("raw", ek, { name: "AES-CBC" }, false, ["decrypt"]);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-CBC", iv }, ak, ct)));
+  }
+  async function entsperrenKurse() {
+    const gesperrt = ALLE.kurse.filter(k => k.gesperrt && k.enc);
+    if (!gesperrt.length) return;
+    let key = ""; try { key = localStorage.getItem(KEY_LS) || ""; } catch (e) {}
+    if (!key || !window.crypto || !crypto.subtle) { if (D.gesperrt) neuZeichnen(); return; }
+    let neu = false;
+    for (const k of gesperrt) {
+      try {
+        const echt = await entschluesseln(k.enc, key);
+        const id = k.id; Object.keys(k).forEach(x => delete k[x]); Object.assign(k, echt, { id }); neu = true;
+      } catch (e) { schluesselFehler = "Der gespeicherte Schlüssel passt nicht. Bitte neu einfügen."; }
+    }
+    if (neu) { schluesselFehler = ""; bereicheZeichnen(); bereich(D.id); if (!offen && !bewertetInSitzung) baueQueue(); else zaehlen(); if (!$("v-stand").hidden) zeichneStand(); }
+    else if (D.gesperrt) neuZeichnen();
   }
 
   prog = lokalLesen();
-  // Bereiche aktiv oder passiv (seit 15.11.2026, Gregors Wunsch, z. B. HSG-Interview nach der Bewerbung ausblenden).
+  (function () {
+    // Schlüssel aus der Adresse (?k=) wie in der App Wieser Ventures: speichern und aus der Adresse nehmen
+    try {
+      const q = new URLSearchParams(location.search), k = normKey(q.get("k"));
+      if (k.length >= 20) { localStorage.setItem(KEY_LS, k); q.delete("k"); const t = q.toString(); history.replaceState(null, "", location.pathname + (t ? "?" + t : "") + location.hash); }
+    } catch (e) {}
+  })();
+  // Bereiche aktiv oder passiv (seit 15.11.2026, Gregors Wunsch, z. B. einen Interview-Bereich nach der Bewerbung ausblenden).
   // Passive Bereiche verschwinden aus der Leiste und der Kurzfassung, der Fortschritt bleibt. Gespeichert im Gerät unter LS + "-passiv".
   function passivListe() { try { const a = JSON.parse(localStorage.getItem(LS + "-passiv") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function aktiveKurse() { const p = passivListe(), a = ALLE.kurse.filter(k => !p.includes(k.id)); return a.length ? a : ALLE.kurse.slice(0, 1); }
@@ -488,11 +600,15 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
   bereicheZeichnen();
   $("filter").onchange = baueQueue;
   $("modus").onchange = baueQueue;
+  $("sb-knopf").onclick = () => ansicht("steckbrief");
   document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => ansicht(b.dataset.v));
   baueQueue();
   let start = "lernen"; try { start = localStorage.getItem(LS + "-ansicht") || "lernen"; } catch (e) {}
   if (start !== "lernen") ansicht(start);
   verbinden();
+  entsperrenKurse();
+  // Der Schlüssel kann später in der App Wieser Ventures gesetzt werden (gleicher Speicher), dann hier nachziehen
+  window.addEventListener("storage", e => { if (e.key === KEY_LS) { schluesselFehler = ""; entsperrenKurse(); } });
 })();
 </script>
 <script>
