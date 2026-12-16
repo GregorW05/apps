@@ -208,6 +208,7 @@ html.laptop .kal-g { font-size: .76rem; } html.laptop .kal-tag { font-size: .78r
 /* Seit 16.12.2026: gelber Punkt "Stand HH:MM" für alte Daten (Server liest gerade nicht, Nachtruhe, kein Netz), rot nur bei echter Störung */
 .pp.stand { background: #C9A227; } .kp .pp.stand { background: #F2CF5B; } .pk em.stand { color: var(--muted); }
 #k-post.alt .post-konto, #k-post.alt .post-wisch { opacity: .62; }
+#k-post.wird-frisch, #k-todos.wird-frisch { opacity: .62; transition: opacity .2s; }
 .pf-balken { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .pf-balken i { display: block; height: 100%; background: linear-gradient(90deg, var(--ozean), var(--cyan)); transform-origin: left center; transform: scaleX(0); transition: transform 1s linear; will-change: transform; }
 /* Wischen (seit 24.11.2026): Mail nach links oder rechts ziehen, darunter To-do, Archiv, Löschen (rechts bzw. links) */
@@ -1473,7 +1474,12 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       return { art, wort: { an: "live", weiter: "weitergeleitet", aus: "nicht verbunden" }[art], info: x.info || "" };
     }
     const gut = o.letzteOk || (o.ok ? o.zeit : ""), fehlt = !o.ok || !!(ko && !ko.ok);
-    if (ausCache || datenAlter() > DATEN_FRISCH) {
+    // Gegenprüfung 16.12.2026 abends: auch frisch exportierte Daten können einen alten Lesestand tragen (posteingang.ps1 lief nicht oder
+    // brach ohne Status ab). Liegt das letzte Lesen mehr als 10 Minuten vor dem Export, gilt der Stand als alt statt "live".
+    // Serverzeit ohne Zone, deshalb mit der Zone des Exports gelesen (stimmt auch, wenn das Handy in einer anderen Zeitzone ist).
+    const ab = zeitung && Date.parse(zeitung.abgeglichen), oz = Date.parse(String(o.zeit || "") + String((zeitung && zeitung.abgeglichen) || "").slice(19));
+    const leseAlt = !!(ab && (!oz || ab - oz > 10 * 60000));
+    if (ausCache || datenAlter() > DATEN_FRISCH || leseAlt) {
       const grund = ausCache ? "keine Verbindung" : nachtPause() ? "Nachtruhe am Server, ab 7 Uhr wieder aktuell" : "Server liest gerade nicht, die App fragt nach";
       return { art: "stand", wort: gut ? "Stand " + postZeit(gut) : "Stand unbekannt", info: grund };
     }
@@ -3072,13 +3078,20 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
     // Die Routine erneuert die Zeitung alle 3 Stunden: nach 15 Minuten im Hintergrund neu laden
-    if (Date.now() - geladenUm > 15 * 60000 && $("z-archiv").selectedIndex <= 0 && !lesen.an) ladeZeitung();
+    if (Date.now() - geladenUm > 15 * 60000 && $("z-archiv").selectedIndex <= 0 && !lesen.an) { frischMarke(true); ladeZeitung().finally(() => frischMarke(false)); }
     if (!$("v-heute").hidden) zeichneHeute();
   });
   // Termine und To-dos frisch halten (seit 22.11.2026, Gregors Wunsch): der Server liest Outlook jede Minute und lädt die App-Daten bei
   // jeder Änderung hoch. Die App holt heute.json beim Zurückkommen (ab 1 Minute) und alle 2 Minuten, solange die Startseite offen ist,
   // und tauscht nur den persönlichen Teil aus, damit Zeitung und Vorlesen nicht neu gezeichnet werden. Neue Ausgabe: ganz neu laden.
   let frischUm = Date.now(), frischLaeuft = false;
+  // Beim Zurückkommen (Gegenprüfung 16.12.2026 abends, B13): Post und To-dos leicht blass, bis die frischen Daten da sind, damit eine
+  // schon erledigte Mail nicht wie aktuell aussieht. Spätestens nach 15 Sekunden wieder normal.
+  let frischMarkeUhr = null;
+  function frischMarke(an) {
+    ["k-post", "k-todos"].forEach(id => { const e = $(id); if (e) e.classList.toggle("wird-frisch", an); });
+    clearTimeout(frischMarkeUhr); if (an) frischMarkeUhr = setTimeout(() => frischMarke(false), 15000);
+  }
   const kern = z => JSON.stringify([z.ressorts, z.audioGesamt || null, z.audioStimmen || null]);
   async function frischHeute() {
     if (frischLaeuft || !zeitung || document.hidden || $("z-archiv").selectedIndex > 0) return;
@@ -3099,7 +3112,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       if (await entsperren()) { quittungPruefen(); if (!$("v-heute").hidden) zeichneHeute(); if (!$("v-einkauf").hidden) zeichneEinkauf(); }
     } catch (e) {} finally { frischLaeuft = false; }
   }
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - frischUm > 60000 && Date.now() - geladenUm <= 15 * 60000) frischHeute(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - frischUm > 60000 && Date.now() - geladenUm <= 15 * 60000) { frischMarke(true); frischHeute().finally(() => frischMarke(false)); } });
   setInterval(() => { if (!$("v-heute").hidden || !$("v-zeitung").hidden || !$("v-einkauf").hidden) frischHeute(); }, 120000);
   zeige();
   ladeZeitung();
