@@ -141,6 +141,8 @@ nav.tabs button[aria-current="page"] { color: var(--ink); border-top-color: var(
 .gesperrt-box input { font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); min-width: 0; }
 .gesperrt-box .reihe { display: flex; gap: 8px; flex-wrap: wrap; }
 .gesperrt-box .reihe input { flex: 1 1 200px; }
+.sb-knoepfe { display: grid; gap: 8px; }
+.sb-knoepfe[hidden] { display: none; }
 .sb-knopf { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; font-weight: 700; border-color: var(--accent); }
 .sb-knopf small { font-weight: 400; color: var(--muted); font-size: 14px; }
 .sb { display: grid; gap: 14px; }
@@ -184,7 +186,7 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
   <div class="bereiche" id="bereiche" role="group" aria-label="Bereich"></div>
   <div class="bereich-wahl" id="bereich-wahl" hidden><p>Aktive Bereiche stehen oben zum Lernen. Passive verschwinden aus der Leiste, ihr Fortschritt bleibt gespeichert, und du kannst sie jederzeit wieder einschalten.</p><div id="bereich-liste"></div></div>
 
-  <button type="button" class="sb-knopf" id="sb-knopf" hidden></button>
+  <div class="sb-knoepfe" id="sb-knopf" hidden></div>
 
   <section id="v-lernen" aria-label="Lernen">
     <div style="display:grid;gap:12px">
@@ -455,10 +457,10 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
     filterZahlen();
   }
   function ansicht(v) {
-    if (v === "steckbrief" && !(D.steckbrief && !D.gesperrt)) v = "lernen";
+    if (v === "steckbrief" && !sbListe().length) v = "lernen";
     document.querySelectorAll("nav.tabs button").forEach(b => { if (b.dataset.v === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     $("v-lernen").hidden = v !== "lernen"; $("v-blatt").hidden = v !== "blatt"; $("v-stand").hidden = v !== "stand"; $("v-steckbrief").hidden = v !== "steckbrief";
-    $("sb-knopf").hidden = v === "steckbrief" || !(D.steckbrief && !D.gesperrt);
+    $("sb-knopf").hidden = v === "steckbrief" || !sbListe().length;
     if (v === "stand") zeichneStand();
     if (v === "steckbrief") zeichneSteckbrief();
     try { localStorage.setItem(LS + "-ansicht", v); } catch (e) {}
@@ -495,15 +497,19 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
     filterFuellen();
     zeichneBlatt();
     if (!$("v-stand").hidden) zeichneStand();
-    const sb = D.steckbrief && !D.gesperrt ? D.steckbrief : null;
-    $("sb-knopf").innerHTML = sb ? '<span>Interviewer-Steckbrief</span><small>' + esc(sb.name || "") + ' ›</small>' : "";
+    const sbl = sbListe(), sb = sbl.length ? sbl : null;
+    if (SB_I >= sbl.length) SB_I = 0;
+    $("sb-knopf").innerHTML = sbl.map((s, i) => '<button type="button" class="sb-knopf" data-i="' + i + '"><span>Steckbrief' + (s.schule ? ' ' + esc(s.schule) : '') + '</span><small>' + esc(s.name || "") + ' ›</small></button>').join("");
     if (!$("v-steckbrief").hidden) { if (sb) zeichneSteckbrief(); else ansicht("lernen"); }
     else $("sb-knopf").hidden = !sb;
   }
   // Interviewer-Steckbrief (seit 16.12.2026, Gregors Wunsch): eigene Ansicht, keine Lernkarte. Feld steckbrief im Kurs
   // {name, rolle, kurz, werdegang[], themenGut[], themenMeiden[], fragenAnIhn[], ablauf[], quellen[], stand}
+  // Seit 16.12.2026 mehrere Steckbriefe: steckbrief plus weitereSteckbriefe[] (je mit schule)
+  let SB_I = 0;
+  function sbListe() { return D.gesperrt ? [] : [D.steckbrief].concat(D.weitereSteckbriefe || []).filter(Boolean); }
   function zeichneSteckbrief() {
-    const s = D.steckbrief || {}, liste = (a, kl) => Array.isArray(a) && a.length ? '<ul' + (kl ? ' class="' + kl + '"' : '') + '>' + a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' : '<p class="hinweis">Noch offen.</p>';
+    const s = sbListe()[SB_I] || D.steckbrief || {}, liste = (a, kl) => Array.isArray(a) && a.length ? '<ul' + (kl ? ' class="' + kl + '"' : '') + '>' + a.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' : '<p class="hinweis">Noch offen.</p>';
     const abschnitt = (t, inhalt) => '<section><h3>' + esc(t) + '</h3>' + inhalt + '</section>';
     $("steckbrief").innerHTML = '<button type="button" class="sb-zurueck" id="sb-zurueck">‹ Zurück zu den Karten</button>' +
       '<div class="sb-kopf"><h2>' + esc(s.name || "Interviewer") + '</h2><p>' + esc(s.rolle || "") + '</p></div>' +
@@ -511,7 +517,7 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
       abschnitt("Werdegang", liste(s.werdegang)) +
       abschnitt("Gute Themen", liste(s.themenGut, "gut")) +
       abschnitt("Lieber meiden", liste(s.themenMeiden, "meiden")) +
-      abschnitt("Fragen an ihn", liste(s.fragenAnIhn, "fragen")) +
+      abschnitt("Deine Fragen", liste(s.fragenAnIhn, "fragen")) +
       abschnitt("Ablauf und was danach kommt", liste(s.ablauf)) +
       (Array.isArray(s.quellen) && s.quellen.length ? '<p class="quellen">Quellen: ' + s.quellen.map(esc).join(" · ") + (s.stand ? '. Stand ' + esc(s.stand) : '') + '</p>' : '');
     $("sb-zurueck").onclick = () => ansicht("lernen");
@@ -600,7 +606,7 @@ html.eingebettet[data-theme="dark"] { --bg: #071827; --panel: #0E2336; --ink: #E
   bereicheZeichnen();
   $("filter").onchange = baueQueue;
   $("modus").onchange = baueQueue;
-  $("sb-knopf").onclick = () => ansicht("steckbrief");
+  $("sb-knopf").onclick = e => { const b = e.target.closest("button[data-i]"); if (!b) return; SB_I = +b.dataset.i || 0; ansicht("steckbrief"); };
   document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => ansicht(b.dataset.v));
   baueQueue();
   let start = "lernen"; try { start = localStorage.getItem(LS + "-ansicht") || "lernen"; } catch (e) {}
