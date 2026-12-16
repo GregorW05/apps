@@ -554,6 +554,8 @@ nav.leiste a[data-v="einkauf"] { --akzent: var(--einkauf); } nav.leiste a[data-v
    Leiste oben, Startseite zweispaltig, Zeitung als breitere Lesespalte */
 html.laptop .ansicht { max-width: 1180px; padding-block: 28px 48px; }
 html.laptop .rolle { top: var(--leiste); bottom: 0; }
+/* Seit 16.12.2026 spät: Die Rolle bekommt am Laptop den Fokus, damit Bild ab, Pfeiltasten und Leertaste wieder scrollen (ohne Rahmen) */
+.rolle:focus, .rolle:focus-visible { outline: none; }
 html.laptop #v-heute { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-areas: "kopf kopf" "kalender post" "kalender todos" "spiel todos" "spiel einst" "fuss fuss"; align-items: start; column-gap: 24px; }
 html.laptop #v-heute > .karte.post { grid-area: post; }
 html.laptop #v-heute > header { grid-area: kopf; }
@@ -586,7 +588,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
 </style>
 </head>
 <body>
-<div class="rolle" id="rolle">
+<div class="rolle" id="rolle" tabindex="-1">
 <main id="v-heute" class="ansicht" aria-labelledby="h-heute">
   <header>
     <p class="eyebrow" id="gruss">Wieser Ventures</p>
@@ -841,6 +843,9 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (v === "einkauf") { zeichneEinkauf(); rolle.scrollTop = 0; }
     if (v === "zeitung") rolle.scrollTop = zeitung ? leseStand(zeitung.ausgabe).y || 0 : 0;
     document.title = v === "heute" ? "Wieser Ventures" : "Wieser Ventures · " + ({ lernen: "Lernkartei", essen: "Meal Prep" }[v] || v.charAt(0).toUpperCase() + v.slice(1));
+    // Seit 16.12.2026 spät: Das Dokument scrollt nicht mehr, Tasten scrollen nur den Bereich mit dem Fokus. Am Laptop daher die Rolle
+    // fokussieren (beim Start und nach dem Reiterwechsel), solange kein Eingabefeld oder anderes Element den Fokus hat
+    if (laptop && v !== "lernen" && v !== "essen") { const f = document.activeElement; if (!f || f === document.body || (f.closest && f.closest("nav.leiste"))) rolle.focus({ preventScroll: true }); }
   }
   window.addEventListener("hashchange", zeige);
   // Reiter mit einem Tipp wechseln, auch mitten im Schwung-Scrollen (seit 09.12.2026, seit 16.12.2026 spät robuster): Umschalten schon beim
