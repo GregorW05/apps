@@ -215,6 +215,7 @@ html.laptop .kal-g { font-size: .76rem; } html.laptop .kal-tag { font-size: .78r
 /* Seit 16.12.2026: gelber Punkt "Stand HH:MM" für alte Daten (Server liest gerade nicht, Nachtruhe, kein Netz), rot nur bei echter Störung */
 .pp.stand { background: #C9A227; } .kp .pp.stand { background: #F2CF5B; } .pk em.stand { color: var(--muted); }
 #k-post.alt .post-konto, #k-post.alt .post-wisch { opacity: .62; }
+#k-post.wv-alt .post-konto[data-merk="post-k-wieser.ventures"], #k-post.gmail-alt .post-konto[data-merk="post-k-Gmail"] { opacity: .62; } /* seit 17.12.2026: nur ein Konto nicht aktuell */
 #k-post.wird-frisch, #k-todos.wird-frisch { opacity: .62; transition: opacity .2s; }
 .pf-balken { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .pf-balken i { display: block; height: 100%; background: linear-gradient(90deg, var(--ozean), var(--cyan)); transform-origin: left center; transform: scaleX(0); transition: transform 1s linear; will-change: transform; }
@@ -1174,9 +1175,11 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       pT = u ? "Post: " + u + " ungelesen" : "Post geprüft";
     }
     const pOut = privat && privat.post && privat.post.outlook, postAus = postFertig && pOut && pOut.ok === false;
-    if (postAus) pT = "Post: Outlook nicht erreichbar";
+    // Seit 17.12.2026 auch kein Haken, wenn der Gmail-Abgleich am Server hakt
+    const gHakt = postFertig && !postAus && !!(pOut && Array.isArray(pOut.konten) && pOut.konten.some(k => k.konto === "Gmail" && k.abgleich && k.abgleich.ok === false));
+    if (postAus) pT = "Post: Server-Outlook nicht erreichbar"; else if (gHakt) pT = "Post: Gmail-Abgleich hakt";
     box.hidden = false;
-    box.innerHTML = '<div class="abgl-reihe">' + p(tdOk, tdT) + p(kalFertig && !kalAus, kT) + p(postFertig && !postAus, pT) + "</div>" + (det.length ? '<p class="abgl-d">' + det.map(esc).join("<br>") + "</p>" : "");
+    box.innerHTML = '<div class="abgl-reihe">' + p(tdOk, tdT) + p(kalFertig && !kalAus, kT) + p(postFertig && !postAus && !gHakt, pT) + "</div>" + (det.length ? '<p class="abgl-d">' + det.map(esc).join("<br>") + "</p>" : "");
     if (fertig && kalFertig && postFertig && !a.zu) { a.zu = Date.now() + 60000; sitz.set(ABGL, a); setTimeout(zeichneAbgleich, 60500); }
   }
   $("kal-zurueck").onclick = () => kalSchieben(-1);
@@ -1553,15 +1556,22 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   let ausCache = false;
   const datenAlter = () => { const a = zeitung && zeitungIstHeute && Date.parse(zeitung.abgeglichen); return a ? Date.now() - a : Infinity; };
   const nachtPause = () => { const d = new Date(), h = d.getHours(); return h >= 22 || h < 7 || (h === 7 && d.getMinutes() < 20); };
+  // Seit 17.12.2026 (Gregor: „immer ist die Ventures-Adresse gestört“): Gmail liest der Server über dasselbe Outlook wie wieser.ventures.
+  // Ist es nicht erreichbar, zeigen beide denselben Zustand (vorher fiel Gmail auf das feste "live" zurück). Gmail ist zusätzlich nur live,
+  // wenn der Server den IMAP-Abgleich anstoßen kann (konten[Gmail].abgleich aus post\empfang.json), sonst gelb "Stand HH:MM".
+  // Gestört ist dabei nur das Lesen am Server, nicht das Postfach: die Texte sagen dazu, dass Mails trotzdem ankommen.
   function kontoStatus(x) {
     const p = privat && privat.post, o = p && p.outlook;
     const name = x.quelle === "Outlook" ? "wieser.ventures" : x.quelle === "Gmail" ? "Gmail" : "";
-    const ko = o && Array.isArray(o.konten) ? o.konten.find(k => k.konto === name) : null;
-    if (!o || !name || (name === "Gmail" && !ko)) {
+    // Ohne Outlook-Status (Daten vor dem 16.12.2026) bleibt das feste Merkmal vom Export
+    if (!o || !name) {
       const art = x.live ? "an" : x.weiter ? "weiter" : "aus";
       return { art, wort: { an: "live", weiter: "weitergeleitet", aus: "nicht verbunden" }[art], info: x.info || "" };
     }
-    const gut = o.letzteOk || (o.ok ? o.zeit : ""), fehlt = !o.ok || !!(ko && !ko.ok);
+    const ko = Array.isArray(o.konten) ? o.konten.find(k => k.konto === name) : null, ga = name === "Gmail" && ko && ko.abgleich, hakt = !!(ga && ga.ok === false);
+    const gutO = o.letzteOk || (o.ok ? o.zeit : "");
+    // Hakt der Gmail-Abgleich, gilt für Gmail der ältere Stand (letzter gelungener Abgleich oder letztes Lesen)
+    const gut = !hakt ? gutO : ga.letzteOk && gutO ? (Date.parse(ga.letzteOk) < Date.parse(gutO) ? ga.letzteOk : gutO) : "";
     // Gegenprüfung 16.12.2026 abends: auch frisch exportierte Daten können einen alten Lesestand tragen (posteingang.ps1 lief nicht oder
     // brach ohne Status ab). Liegt das letzte Lesen mehr als 10 Minuten vor dem Export, gilt der Stand als alt statt "live".
     // Serverzeit ohne Zone, deshalb mit der Zone des Exports gelesen (stimmt auch, wenn das Handy in einer anderen Zeitzone ist).
@@ -1571,25 +1581,35 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       const grund = ausCache ? "keine Verbindung" : nachtPause() ? "Nachtruhe am Server, ab 7 Uhr wieder aktuell" : "Server liest gerade nicht, die App fragt nach";
       return { art: "stand", wort: gut ? "Stand " + postZeit(gut) : "Stand unbekannt", info: grund };
     }
-    if (fehlt) return { art: "aus", wort: "gestört", info: (o.ok && ko ? ko.fehler || "Postfach nicht lesbar" : "Outlook" + (o.seit ? " seit " + postZeit(o.seit) : "") + " nicht erreichbar, der Server startet es neu") + (gut && gut !== o.seit ? ", letzter guter Stand " + postZeit(gut) : "") };
+    const trotzdem = ", Mails kommen trotzdem an";
+    if (!o.ok) {
+      // Steht die Anzeige schon länger als der Ausfall (Server war aus), kommt der Stand dazu
+      const lange = !!(o.seit && gutO && Date.parse(o.seit) - Date.parse(gutO) > 10 * 60000);
+      return { art: "aus", wort: "Anzeige steht", info: "Server-Outlook nicht erreichbar" + (o.seit ? " seit " + postZeit(o.seit) : "") + trotzdem + (lange ? ", Stand " + postZeit(gutO) : "") };
+    }
+    if (ko && !ko.ok) return { art: "aus", wort: "Anzeige steht", info: "Server-Outlook liest das Postfach nicht" + (ko.fehler ? " (" + String(ko.fehler).slice(0, 80) + ")" : "") + trotzdem };
+    if (hakt) return { art: "stand", wort: gut ? "Stand " + postZeit(gut) : "Stand unbekannt", info: "Gmail-Abgleich am Server hakt" + trotzdem };
     return { art: "an", wort: "live", info: "Posteingang gelesen " + postZeit(o.zeit) };
   }
   // Postfächer (seit 24.11.2026, Gregors Wunsch): grüner Punkt = live, blau = wird an gregorwieser5 weitergeleitet, gelb = Stand von vorhin,
-  // rot = gestört. Kopf zeigt nur die Punkte, die Fläche hinter der Karte die Adressen. Daten aus privat.post.konten und privat.post.outlook.
+  // rot = Anzeige steht (Lesen am Server gestört). Kopf zeigt nur die Punkte, die Fläche hinter der Karte die Adressen. Daten aus privat.post.konten und privat.post.outlook.
   function zeichneKonten(konten) {
-    const k = (Array.isArray(konten) ? konten : []).map(x => Object.assign({ adresse: x.adresse }, kontoStatus(x)));
+    const k = (Array.isArray(konten) ? konten : []).map(x => Object.assign({ adresse: x.adresse, quelle: x.quelle }, kontoStatus(x)));
     const em = { an: "live", weiter: "weiter", stand: "stand", aus: "" };
     $("k-post-punkte").innerHTML = k.map(x => '<i class="pp ' + x.art + '"></i>').join("");
     $("k-post-punkte").title = k.map(x => x.adresse + " " + x.wort).join(", ");
     $("post-konten").innerHTML = '<p class="pk-titel">Postfächer im Check</p>' + k.map(x => '<div class="pk"><i class="pp ' + x.art + '"></i><div><b>' + esc(x.adresse) + "</b>" +
       '<span><em class="' + em[x.art] + '">' + esc(x.wort) + "</em>" + (x.info ? " · " + esc(x.info) : "") + "</span></div></div>").join("");
-    const box = $("k-post"), wv = k[0];
-    if (box) box.classList.toggle("alt", !!(wv && wv.art === "stand"));
+    // Mails blass, solange ihre Anzeige nicht aktuell ist: alle, wenn beide Konten stehen, sonst nur der Block des Kontos (seit 17.12.2026, auch bei Rot)
+    const box = $("k-post"), steht = q => k.some(x => x.quelle === q && (x.art === "stand" || x.art === "aus"));
+    const wvS = steht("Outlook"), gmS = steht("Gmail");
+    if (box) { box.classList.toggle("alt", wvS && (gmS || !k.some(x => x.quelle === "Gmail"))); box.classList.toggle("wv-alt", wvS); box.classList.toggle("gmail-alt", gmS); }
   }
   async function selbstKorrektur() {
     if (document.hidden || nachtPause() || !privat || !privat.post || !zeitungIstHeute) return;
-    const wv = (privat.post.konten || []).filter(x => x.quelle === "Outlook").map(kontoStatus)[0];
-    if (!wv || wv.art === "an" || wv.wort === "nicht verbunden") return;
+    // Seit 17.12.2026 auch, wenn nur Gmail nicht live ist (gleiches Outlook am Server, der Abgleich kann allein haken)
+    const st = (privat.post.konten || []).filter(x => x.quelle === "Outlook" || x.quelle === "Gmail").map(kontoStatus);
+    if (!st.some(s => s.art !== "an" && s.wort !== "nicht verbunden")) return;
     if (Date.now() - Number(lsGet("wv-selbst") || 0) < 10 * 60000 || !ntfyFrei()) return;
     lsSet("wv-selbst", String(Date.now()));
     const key = lsGet(KEY);
