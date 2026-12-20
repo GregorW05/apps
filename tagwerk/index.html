@@ -1549,13 +1549,16 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   // Vorher rechnete der Server "live" beim Export aus und die App zeigte das eingefrorene Ergebnis, auch Stunden später und nach dem
   // Aktualisieren. Jetzt schreibt der Server bei jedem Lesen (jede Minute) outlook-status.json (privat.post.outlook), und die App rechnet
   // selbst, beim Laden und jede Minute neu: grün "live", wenn Outlook beim letzten Lesen erreichbar war und die Daten frisch sind;
-  // gelb "Stand HH:MM", wenn die Daten alt sind (Server liest gerade nicht, Nachtruhe, kein Netz); rot "gestört" nur, wenn frische Daten
+  // gelb "Stand HH:MM", wenn die Daten alt sind (Server aus, kein Netz); rot "gestört" nur, wenn frische Daten
   // sagen, dass Outlook nicht erreichbar ist. Selbstkorrektur: Ist der Status nicht grün, bittet die App den Server (höchstens alle
   // 10 Minuten) um einen frischen Abgleich und holt die Daten danach neu. Der Server startet ein fehlendes Outlook selbst (outlook-waechter.ps1).
   const DATEN_FRISCH = 30 * 60000;
   let ausCache = false;
   const datenAlter = () => { const a = zeitung && zeitungIstHeute && Date.parse(zeitung.abgeglichen); return a ? Date.now() - a : Infinity; };
-  const nachtPause = () => { const d = new Date(), h = d.getHours(); return h >= 22 || h < 7 || (h === 7 && d.getMinutes() < 20); };
+  // Seit 20.12.2026 (Gregor: rote Punkte nach jedem Serverstart): Der Server bringt Outlook selbst innerhalb von Sekunden zurück
+  // (post\outlook-dienst.ps1). Ein Ausfall unter 10 Minuten ist deshalb gelb „verbindet neu“, erst ein längerer ist rot. Die Nachtruhe gibt es
+  // seit dem 17.12.2026 nicht mehr, ihr Hinweistext ist raus.
+  const AUSFALL_ROT = 10 * 60000;
   // Seit 17.12.2026 (Gregor: „immer ist die Ventures-Adresse gestört“): Gmail liest der Server über dasselbe Outlook wie wieser.ventures.
   // Ist es nicht erreichbar, zeigen beide denselben Zustand (vorher fiel Gmail auf das feste "live" zurück). Gmail ist zusätzlich nur live,
   // wenn der Server den IMAP-Abgleich anstoßen kann (konten[Gmail].abgleich aus post\empfang.json), sonst gelb "Stand HH:MM".
@@ -1578,11 +1581,14 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     const ab = zeitung && Date.parse(zeitung.abgeglichen), oz = Date.parse(String(o.zeit || "") + String((zeitung && zeitung.abgeglichen) || "").slice(19));
     const leseAlt = !!(ab && (!oz || ab - oz > 10 * 60000));
     if (ausCache || datenAlter() > DATEN_FRISCH || leseAlt) {
-      const grund = ausCache ? "keine Verbindung" : nachtPause() ? "Nachtruhe am Server, ab 7 Uhr wieder aktuell" : "Server liest gerade nicht, die App fragt nach";
+      const grund = ausCache ? "keine Verbindung" : datenAlter() > DATEN_FRISCH ? "Server ist aus oder ohne Internet, holt nach dem Start alles nach" : "Server liest gerade nicht";
       return { art: "stand", wort: gut ? "Stand " + postZeit(gut) : "Stand unbekannt", info: grund };
     }
     const trotzdem = ", Mails kommen trotzdem an";
     if (!o.ok) {
+      // Serverzeit ohne Zone, mit der Zone des Exports gelesen (wie oben)
+      const seitMs = Date.parse(String(o.seit || "") + String((zeitung && zeitung.abgeglichen) || "").slice(19));
+      if (seitMs && Date.now() - seitMs < AUSFALL_ROT) return { art: "stand", wort: "verbindet neu", info: "Server holt die Verbindung gerade zurück" + trotzdem };
       // Steht die Anzeige schon länger als der Ausfall (Server war aus), kommt der Stand dazu
       const lange = !!(o.seit && gutO && Date.parse(o.seit) - Date.parse(gutO) > 10 * 60000);
       return { art: "aus", wort: "Anzeige steht", info: "Server-Outlook nicht erreichbar" + (o.seit ? " seit " + postZeit(o.seit) : "") + trotzdem + (lange ? ", Stand " + postZeit(gutO) : "") };
@@ -1606,7 +1612,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     if (box) { box.classList.toggle("alt", wvS && (gmS || !k.some(x => x.quelle === "Gmail"))); box.classList.toggle("wv-alt", wvS); box.classList.toggle("gmail-alt", gmS); }
   }
   async function selbstKorrektur() {
-    if (document.hidden || nachtPause() || !privat || !privat.post || !zeitungIstHeute) return;
+    if (document.hidden || !privat || !privat.post || !zeitungIstHeute) return;
     // Seit 17.12.2026 auch, wenn nur Gmail nicht live ist (gleiches Outlook am Server, der Abgleich kann allein haken)
     const st = (privat.post.konten || []).filter(x => x.quelle === "Outlook" || x.quelle === "Gmail").map(kontoStatus);
     if (!st.some(s => s.art !== "an" && s.wort !== "nicht verbunden")) return;
