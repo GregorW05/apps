@@ -1551,7 +1551,8 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   // selbst, beim Laden und jede Minute neu: grün "live", wenn Outlook beim letzten Lesen erreichbar war und die Daten frisch sind;
   // gelb "Stand HH:MM", wenn die Daten alt sind (Server aus, kein Netz); rot "gestört" nur, wenn frische Daten
   // sagen, dass Outlook nicht erreichbar ist. Selbstkorrektur: Ist der Status nicht grün, bittet die App den Server (höchstens alle
-  // 10 Minuten) um einen frischen Abgleich und holt die Daten danach neu. Der Server startet ein fehlendes Outlook selbst (outlook-waechter.ps1).
+  // 10 Minuten), die Postfächer neu zu lesen, und holt die Daten danach neu. Seit 20.12.2026 mit "spiegel" statt "abgleich", denn "abgleich"
+  // startete jedes Mal auch einen Claude-Check. Der Server hält Outlook selbst am Laufen (post\outlook-dienst.ps1).
   const DATEN_FRISCH = 30 * 60000;
   let ausCache = false;
   const datenAlter = () => { const a = zeitung && zeitungIstHeute && Date.parse(zeitung.abgeglichen); return a ? Date.now() - a : Infinity; };
@@ -1591,8 +1592,11 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
       if (seitMs && Date.now() - seitMs < AUSFALL_ROT) return { art: "stand", wort: "verbindet neu", info: "Server holt die Verbindung gerade zurück" + trotzdem };
       // Steht die Anzeige schon länger als der Ausfall (Server war aus), kommt der Stand dazu
       const lange = !!(o.seit && gutO && Date.parse(o.seit) - Date.parse(gutO) > 10 * 60000);
-      return { art: "aus", wort: "Anzeige steht", info: "Server-Outlook nicht erreichbar" + (o.seit ? " seit " + postZeit(o.seit) : "") + trotzdem + (lange ? ", Stand " + postZeit(gutO) : "") };
+      return { art: "aus", wort: "Anzeige steht", info: "Server-Outlook nicht erreichbar" + (o.seit ? " seit " + postZeit(o.seit) : "") + (o.hinweis ? " (" + String(o.hinweis).slice(0, 120) + ")" : "") + trotzdem + (lange ? ", Stand " + postZeit(gutO) : "") };
     }
+    // Seit 20.12.2026: Ist nur dieses Konto vom Mailserver getrennt, verbindet Outlook es meist selbst wieder. Deshalb auch hier erst nach 10 Minuten rot
+    const getrennt = ko && !ko.ok ? Date.parse(String(ko.getrenntSeit || "") + String((zeitung && zeitung.abgeglichen) || "").slice(19)) : 0;
+    if (getrennt && Date.now() - getrennt < AUSFALL_ROT) return { art: "stand", wort: "verbindet neu", info: "Server-Outlook hat gerade keine Verbindung zum Mailserver" + trotzdem };
     if (ko && !ko.ok) return { art: "aus", wort: "Anzeige steht", info: "Server-Outlook liest das Postfach nicht" + (ko.fehler ? " (" + String(ko.fehler).slice(0, 80) + ")" : "") + trotzdem };
     if (hakt) return { art: "stand", wort: gut ? "Stand " + postZeit(gut) : "Stand unbekannt", info: "Gmail-Abgleich am Server hakt" + trotzdem };
     return { art: "an", wort: "live", info: "Posteingang gelesen " + postZeit(o.zeit) };
@@ -1620,7 +1624,7 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
     lsSet("wv-selbst", String(Date.now()));
     const key = lsGet(KEY);
     if (!key || !window.crypto || !crypto.subtle) return;
-    try { const ts = Date.now(); if ((await ntfyBitte({ a: "abgleich", ts }, key)).ok) { sitz.set(SPIEGEL_AUTO, ts); schnellStart(); } } catch (e) {}
+    try { const ts = Date.now(); if ((await ntfyBitte({ a: "spiegel", ts }, key)).ok) { sitz.set(SPIEGEL_AUTO, ts); schnellStart(); } } catch (e) {}
     setTimeout(() => frischHeute(), 90000);
   }
   setInterval(() => { if (document.hidden || !privat) return; zeichneKonten(privat.post && privat.post.konten); selbstKorrektur(); }, 60000);
@@ -2217,7 +2221,9 @@ html.laptop .ptr { top: calc(var(--leiste) + 6px); }
   const ABGLEICH = "wv-abgleich";
   let abgleichMeldung = "", abgleichUhr = null;
   const abgleichText = t => { abgleichMeldung = t; hakenInfo(); };
-  const nachtruhe = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
+  // Nachtruhe am Server aufgehoben am 17.12.2026 (Gregors Wunsch), in der App erst seit 20.12.2026: vorher lud sie zwischen 22 und 7 Uhr nichts
+  // nach und lehnte "Jetzt prüfen" ab, obwohl der Server lief. Käme die Pause zurück: h >= 22 || h < 7 mit h = new Date().getHours()
+  const nachtruhe = () => false;
   async function abgleichAnfordern() {
     const k = lsGet(KEY);
     if (!k || !window.crypto || !crypto.subtle) return;
